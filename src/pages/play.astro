@@ -1,0 +1,219 @@
+---
+import { SITE_CONFIG } from "../config";
+
+// Saat dev (astro dev), koneksi ENet diarahkan langsung ke bridge lokal tanpa
+// TLS. Saat build produksi, client memakai server|host:port dari
+// /growtopia/server_data.php (default wss://host:port/).
+const clientConfig = import.meta.env.DEV
+  ? { websocketUrl: SITE_CONFIG.devWebsocketUrl }
+  : SITE_CONFIG.websocketUrl
+    ? { websocketUrl: SITE_CONFIG.websocketUrl }
+    : {};
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Main — {SITE_CONFIG.serverName}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      html {
+        box-sizing: border-box;
+      }
+      *,
+      *:before,
+      *:after {
+        box-sizing: inherit;
+      }
+      body {
+        margin: 0;
+        background: #0b1220;
+        overflow: hidden;
+      }
+      #gameContainer {
+        width: 100vw;
+        height: 100vh;
+      }
+      canvas.emscripten {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .logo {
+        display: block;
+        max-width: 100vw;
+        max-height: 70vh;
+        z-index: -1;
+      }
+
+      .progress {
+        margin: 1.5em;
+        border: 1px solid white;
+        width: 50vw;
+        display: none;
+      }
+      .progress .full {
+        margin: 2px;
+        background: white;
+        height: 1em;
+        transform-origin: top left;
+      }
+
+      .loaderStyle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      #loader {
+        pointer-events: none;
+      }
+      #errortext {
+        color: red;
+        font-weight: 900;
+        font-size: 24px;
+      }
+      .overlayBackground {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        opacity: 0.5;
+      }
+
+      .loadingtext {
+        color: white;
+        align-items: center;
+        justify-content: center;
+        z-index: 99;
+      }
+
+      .spinner,
+      .spinner:after {
+        border-radius: 50%;
+        width: 5em;
+        height: 5em;
+      }
+      .spinner {
+        margin: 10px;
+        font-size: 10px;
+        position: relative;
+        text-indent: -9999em;
+        border-top: 1.1em solid rgba(255, 255, 255, 0.2);
+        border-right: 1.1em solid rgba(255, 255, 255, 0.2);
+        border-bottom: 1.1em solid rgba(255, 255, 255, 0.2);
+        border-left: 1.1em solid #ffffff;
+        transform: translateZ(0);
+        animation: spinner-spin 1.1s infinite linear;
+      }
+      @keyframes spinner-spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .textInputContainer {
+        position: fixed;
+        left: 8px;
+        bottom: 8px;
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+        z-index: 10001;
+      }
+      .textInput {
+        opacity: 0.01;
+        width: 1px;
+        height: 1px;
+        font-size: 16px;
+        padding: 0;
+        margin: 0;
+        border: 0;
+      }
+      .startButton {
+        z-index: 99;
+        background: #4ade80;
+        color: #052e16;
+        border: none;
+        border-radius: 10px;
+        padding: 12px 28px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      #hideAll {
+        z-index: 9999;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: #000;
+      }
+    </style>
+    <script>
+      var appName = "ReGrowtopia";
+    </script>
+    <script set:html={`window.GROWSERVER_CLIENT_CONFIG = ${JSON.stringify(clientConfig)};`} />
+  </head>
+
+  <body>
+    <div id="loader" class="loaderStyle">
+      <img class="logo" src="WebLoaderData/logo.png" alt="" />
+      <div class="spinner"></div>
+      <div class="loadingtext">Menyiapkan…</div>
+
+      <div class="progress"><div class="full"></div></div>
+    </div>
+    <div id="interstitial" class="loaderStyle">
+      <img class="logo" src="WebLoaderData/logo.png" alt="" />
+      <br />
+      <div class="loadingtext" id="errortext"></div>
+      <br />
+      <div class="loadingtext">Putar perangkatmu ke mode lanskap dulu, lalu:</div>
+      <br />
+      <button class="startButton" onclick="dismissInterstitial()">Mulai {SITE_CONFIG.serverName}!</button>
+    </div>
+    <div id="enterFullScreenPopup" class="loaderStyle">
+      <div class="overlayBackground"></div>
+      <div class="loadingtext">Pastikan perangkat dalam mode lanskap, lalu masuk mode fullscreen.</div>
+      <br />
+      <button class="startButton" onclick="enterFullscreenMode()">Masuk mode fullscreen</button>
+    </div>
+    <div id="gameContainer">
+      <div class="textInputContainer">
+        <input
+          class="textInput"
+          id="textInput"
+          type="text"
+          enterkeyhint="done"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </div>
+      <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+    </div>
+    <div id="hideAll"></div>
+
+    <script src="WebLoaderData/GameInterstitial.js?v=3"></script>
+  </body>
+</html>
