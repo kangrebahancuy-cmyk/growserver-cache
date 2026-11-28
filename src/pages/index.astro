@@ -1,13 +1,485 @@
 ---
-// import Welcome from '../components/Welcome.astro';
-// import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Layout from "../layouts/Layout.astro";
+import { SITE_CONFIG } from "../config";
 ---
 
-<!-- 
-<Layout>
-	<Welcome />
-</Layout> -->
-<div>Hello world</div>
+<Layout title={`${SITE_CONFIG.serverName} — Main Growtopia di Browser`}>
+  <header class="site-header">
+    <div class="container inner">
+      <a href="/" class="brand">
+        <span class="logo-mark">G</span>
+        <span>{SITE_CONFIG.serverName}</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="active">Beranda</a>
+        <a href="/play">Main</a>
+        <a href={SITE_CONFIG.registerUrl} target="_blank" rel="noopener">Daftar</a>
+        <a href="https://github.com/kangrebahancuy-cmyk/GrowServer" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div id="status-badge" class="badge checking">
+          <span class="dot"></span>
+          <span id="status-text">Memeriksa status server…</span>
+        </div>
+        <h1>
+          Main <span class="accent">{SITE_CONFIG.serverName}</span><br />
+          langsung dari browser.
+        </h1>
+        <p class="sub">
+          Growtopia private server yang bisa dimainkan tanpa install apa pun —
+          buka halaman play, login dengan GrowID kamu, dan mulai membangun.
+          Didukung web client ReGrowtopia dan server GrowServer.
+        </p>
+        <div class="cta">
+          <a href="/play" class="btn btn-primary">▶ Main Sekarang</a>
+          <a href={SITE_CONFIG.registerUrl} target="_blank" rel="noopener" class="btn btn-ghost">Buat Akun (Gratis)</a>
+        </div>
+        <p class="note">
+          Butuh unduhan data game ±341 MB saat pertama kali main (tersimpan otomatis di browser).
+        </p>
+      </div>
+    </section>
+
+    <!-- Status panel -->
+    <section class="section" id="status">
+      <div class="container">
+        <h2>Status Server</h2>
+        <p class="section-sub">Data diambil langsung dari GrowServer setiap 30 detik.</p>
+        <div id="status-panel" class="status-grid">
+          <div class="stat-card">
+            <div class="stat-label">Pemain Online</div>
+            <div class="stat-value" id="stat-players">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Dunia Aktif</div>
+            <div class="stat-value" id="stat-worlds">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Uptime</div>
+            <div class="stat-value" id="stat-uptime">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Versi Server</div>
+            <div class="stat-value" id="stat-version">—</div>
+          </div>
+        </div>
+        <p id="status-hint" class="status-hint">
+          Jika status tidak muncul, pastikan GrowServer berjalan dan alamat status sudah benar di konfigurasi.
+        </p>
+      </div>
+    </section>
+
+    <!-- How to play -->
+    <section class="section" id="cara-main">
+      <div class="container">
+        <h2>Cara Main</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <h3>Buat Akun</h3>
+            <p>
+              Daftar GrowID gratis lewat halaman pendaftaran server.
+              GrowID dipakai untuk menyimpan progres, item, dan world kamu.
+            </p>
+            <a href={SITE_CONFIG.registerUrl} target="_blank" rel="noopener">Buka halaman daftar →</a>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <h3>Buka Halaman Play</h3>
+            <p>
+              Klik tombol <strong>Main Sekarang</strong>. Browser akan mengunduh data game
+              (±341 MB) saat pertama kali — selanjutnya otomatis dari cache.
+            </p>
+            <a href="/play">Buka halaman play →</a>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <h3>Login di Dalam Game</h3>
+            <p>
+              Saat game terbuka, pilih <em>I have a GrowID</em> lalu masukkan
+              GrowID dan password kamu. Tanpa GrowID juga bisa — main sebagai guest.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="section" id="kontrol">
+      <div class="container">
+        <h2>Kontrol</h2>
+        <div class="controls">
+          <table class="controls-table">
+            <thead>
+              <tr><th>Aksi</th><th>Tombol</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Bergerak</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / tombol arah</td></tr>
+              <tr><td>Pukul / pakai tangan</td><td>Klik kiri / <kbd>Spasi</kbd></td></tr>
+              <tr><td>Mode pasang blok</td><td>Klik kanan</td></tr>
+              <tr><td>Wrench (interaksi)</td><td>Klik kanan pada pemain / objek</td></tr>
+              <tr><td>Chat</td><td><kbd>Enter</kbd> lalu ketik pesan</td></tr>
+              <tr><td>Buka backpack</td><td><kbd>B</kbd></td></tr>
+              <tr><td>Menu pause</td><td><kbd>Esc</kbd></td></tr>
+            </tbody>
+          </table>
+          <p class="section-sub">Di HP: putar ke mode lanskap dan masuk fullscreen saat diminta.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <h2>FAQ</h2>
+        <div class="faq-list">
+          <details>
+            <summary>Kok harus unduh 341 MB?</summary>
+            <p>
+              Itu adalah paket aset game (tekstur, animasi, suara) versi web client.
+              Hanya terjadi sekali — setelah itu tersimpan di cache browser (IndexedDB)
+              dan kunjungan berikutnya langsung masuk game.
+            </p>
+          </details>
+          <details>
+            <summary>Browser apa yang didukung?</summary>
+            <p>
+              Chrome, Edge, atau Firefox versi terbaru di desktop sangat disarankan.
+              Di HP Android bisa dicoba (butuh mode lanskap + fullscreen); iOS mungkin
+              kurang stabil karena keterbatasan memori Safari.
+            </p>
+          </details>
+          <details>
+            <summary>Kenapa muncul pesan "This build needs HTTPS…"?</summary>
+            <p>
+              Halaman play butuh header cross-origin isolation
+              (COOP/COEP) yang biasanya sudah otomatis disediakan hosting.
+              Jika kamu menjalankan situs sendiri, pastikan header tersebut aktif
+              di rute <code>/play</code>.
+            </p>
+          </details>
+          <details>
+            <summary>Progress saya tersimpan tidak?</summary>
+            <p>
+              Ya. Semua progres (world, item, gems) tersimpan di database GrowServer
+              selama kamu login dengan GrowID. Main sebagai guest tidak tersimpan.
+            </p>
+          </details>
+          <details>
+            <summary>Saya pemilik server — kenapa statusnya offline?</summary>
+            <p>
+              Panel status mengambil data dari endpoint <code>/status</code> di GrowServer.
+              Pastikan server berjalan, alamatnya benar di konfigurasi situs
+              (lihat <code>.env.example</code>), dan endpoint bisa diakses publik.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container inner">
+      <span>{SITE_CONFIG.serverName} — Growtopia private server berbasis GrowServer.</span>
+      <span>
+        <a href="https://github.com/kangrebahancuy-cmyk/GrowServer" target="_blank" rel="noopener">GrowServer</a>
+        ·
+        <a href="https://github.com/kangrebahancuy-cmyk/growserver-cache" target="_blank" rel="noopener">Website</a>
+      </span>
+    </div>
+  </footer>
+</Layout>
+
+<style>
+  .hero {
+    padding: 88px 0 56px;
+    text-align: center;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.1rem, 5.5vw, 3.4rem);
+    line-height: 1.15;
+    margin: 20px 0 16px;
+    letter-spacing: -0.02em;
+  }
+
+  .accent {
+    color: var(--accent);
+    text-shadow: 0 0 32px rgba(74, 222, 128, 0.45);
+  }
+
+  .hero .sub {
+    color: var(--muted);
+    max-width: 640px;
+    margin: 0 auto 28px;
+    font-size: 1.06rem;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .badge .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .badge.online .dot {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .badge.offline .dot {
+    background: var(--danger);
+    box-shadow: 0 0 10px var(--danger);
+  }
+
+  .badge.checking .dot {
+    background: var(--warn);
+    animation: pulse 1.2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .cta {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .hero .note {
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .section {
+    padding: 44px 0;
+  }
+
+  .section h2 {
+    font-size: 1.6rem;
+    margin: 0 0 6px;
+  }
+
+  .section-sub {
+    color: var(--muted);
+    margin: 0 0 22px;
+    font-size: 0.95rem;
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .stat-value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    margin-top: 6px;
+  }
+
+  .status-hint {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+  }
+
+  .step {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  .step-num {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+  }
+
+  .step h3 {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+  }
+
+  .step p {
+    color: var(--muted);
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+  }
+
+  .controls-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .controls-table th,
+  .controls-table td {
+    padding: 12px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .controls-table thead th {
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .controls-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  kbd {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-family: ui-monospace, "Cascadia Code", monospace;
+    font-size: 0.85em;
+  }
+
+  .faq-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  details {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  details p {
+    color: var(--muted);
+    margin: 10px 0 0;
+  }
+
+  code {
+    background: var(--panel-2);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-size: 0.88em;
+  }
+</style>
+
+<script>
+  const statusUrl = @JSON.stringify(SITE_CONFIG.statusUrl);
+  const badge = document.getElementById("status-badge");
+  const badgeText = document.getElementById("status-text");
+
+  function formatUptime(startedAt: number): string {
+    if (!startedAt) return "—";
+    const seconds = Math.max(0, Math.floor(Date.now() / 1000) - startedAt);
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    if (days > 0) return `${days}h ${hours}j`;
+    if (hours > 0) return `${hours}j ${minutes}m`;
+    return `${minutes}m`;
+  }
+
+  function setStatus(state: "online" | "offline" | "checking", text: string) {
+    if (!badge || !badgeText) return;
+    badge.className = `badge ${state}`;
+    badgeText.textContent = text;
+  }
+
+  async function refresh() {
+    const players = document.getElementById("stat-players");
+    const worlds = document.getElementById("stat-worlds");
+    const uptime = document.getElementById("stat-uptime");
+    const version = document.getElementById("stat-version");
+
+    try {
+      const response = await fetch(statusUrl, { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+
+      if (players) players.textContent = String(data.players ?? 0);
+      if (worlds) worlds.textContent = String(data.worlds ?? 0);
+      if (uptime) uptime.textContent = formatUptime(data.startedAt ?? 0);
+      if (version) version.textContent = String(data.version ?? "—");
+
+      setStatus(
+        "online",
+        data.players > 0
+          ? `Server online — ${data.players} pemain aktif`
+          : "Server online — belum ada pemain",
+      );
+    } catch {
+      if (players) players.textContent = "—";
+      if (worlds) worlds.textContent = "—";
+      if (uptime) uptime.textContent = "—";
+      if (version) version.textContent = "—";
+      setStatus("offline", "Server offline / tidak terjangkau");
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 30000);
+</script>
+</Layout>
