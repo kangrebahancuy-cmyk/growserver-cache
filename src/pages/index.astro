@@ -19,7 +19,7 @@ import { SITE_CONFIG } from "../config";
     </div>
   </header>
 
-  <main>
+  <main data-status-url={SITE_CONFIG.statusUrl}>
     <!-- Hero -->
     <section class="hero">
       <div class="container">
@@ -194,292 +194,297 @@ import { SITE_CONFIG } from "../config";
       </span>
     </div>
   </footer>
-</Layout>
 
-<style>
-  .hero {
-    padding: 88px 0 56px;
-    text-align: center;
-  }
-
-  .hero h1 {
-    font-size: clamp(2.1rem, 5.5vw, 3.4rem);
-    line-height: 1.15;
-    margin: 20px 0 16px;
-    letter-spacing: -0.02em;
-  }
-
-  .accent {
-    color: var(--accent);
-    text-shadow: 0 0 32px rgba(74, 222, 128, 0.45);
-  }
-
-  .hero .sub {
-    color: var(--muted);
-    max-width: 640px;
-    margin: 0 auto 28px;
-    font-size: 1.06rem;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    border: 1px solid var(--border);
-    background: var(--panel);
-  }
-
-  .badge .dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--muted);
-  }
-
-  .badge.online .dot {
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
-  }
-
-  .badge.offline .dot {
-    background: var(--danger);
-    box-shadow: 0 0 10px var(--danger);
-  }
-
-  .badge.checking .dot {
-    background: var(--warn);
-    animation: pulse 1.2s infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
-  }
-
-  .cta {
-    display: flex;
-    justify-content: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-
-  .hero .note {
-    margin-top: 16px;
-    color: var(--muted);
-    font-size: 0.88rem;
-  }
-
-  .section {
-    padding: 44px 0;
-  }
-
-  .section h2 {
-    font-size: 1.6rem;
-    margin: 0 0 6px;
-  }
-
-  .section-sub {
-    color: var(--muted);
-    margin: 0 0 22px;
-    font-size: 0.95rem;
-  }
-
-  .status-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
-    margin-bottom: 12px;
-  }
-
-  .stat-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 22px;
-  }
-
-  .stat-label {
-    color: var(--muted);
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  .stat-value {
-    font-size: 1.9rem;
-    font-weight: 800;
-    margin-top: 6px;
-  }
-
-  .status-hint {
-    color: var(--muted);
-    font-size: 0.88rem;
-  }
-
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 18px;
-  }
-
-  .step {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 24px;
-  }
-
-  .step-num {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    display: grid;
-    place-items: center;
-    font-weight: 800;
-    font-size: 1.1rem;
-    margin-bottom: 12px;
-  }
-
-  .step h3 {
-    margin: 0 0 8px;
-    font-size: 1.1rem;
-  }
-
-  .step p {
-    color: var(--muted);
-    margin: 0 0 10px;
-    font-size: 0.95rem;
-  }
-
-  .controls-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    overflow: hidden;
-  }
-
-  .controls-table th,
-  .controls-table td {
-    padding: 12px 18px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .controls-table thead th {
-    background: var(--panel-2);
-    color: var(--muted);
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  .controls-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  kbd {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: 6px;
-    padding: 2px 8px;
-    font-family: ui-monospace, "Cascadia Code", monospace;
-    font-size: 0.85em;
-  }
-
-  .faq-list {
-    display: grid;
-    gap: 12px;
-  }
-
-  details {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 20px;
-  }
-
-  summary {
-    cursor: pointer;
-    font-weight: 700;
-  }
-
-  details p {
-    color: var(--muted);
-    margin: 10px 0 0;
-  }
-
-  code {
-    background: var(--panel-2);
-    border-radius: 5px;
-    padding: 1px 6px;
-    font-size: 0.88em;
-  }
-</style>
-
-<script>
-  const statusUrl = @JSON.stringify(SITE_CONFIG.statusUrl);
-  const badge = document.getElementById("status-badge");
-  const badgeText = document.getElementById("status-text");
-
-  function formatUptime(startedAt: number): string {
-    if (!startedAt) return "—";
-    const seconds = Math.max(0, Math.floor(Date.now() / 1000) - startedAt);
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (days > 0) return `${days}h ${hours}j`;
-    if (hours > 0) return `${hours}j ${minutes}m`;
-    return `${minutes}m`;
-  }
-
-  function setStatus(state: "online" | "offline" | "checking", text: string) {
-    if (!badge || !badgeText) return;
-    badge.className = `badge ${state}`;
-    badgeText.textContent = text;
-  }
-
-  async function refresh() {
-    const players = document.getElementById("stat-players");
-    const worlds = document.getElementById("stat-worlds");
-    const uptime = document.getElementById("stat-uptime");
-    const version = document.getElementById("stat-version");
-
-    try {
-      const response = await fetch(statusUrl, { cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-
-      if (players) players.textContent = String(data.players ?? 0);
-      if (worlds) worlds.textContent = String(data.worlds ?? 0);
-      if (uptime) uptime.textContent = formatUptime(data.startedAt ?? 0);
-      if (version) version.textContent = String(data.version ?? "—");
-
-      setStatus(
-        "online",
-        data.players > 0
-          ? `Server online — ${data.players} pemain aktif`
-          : "Server online — belum ada pemain",
-      );
-    } catch {
-      if (players) players.textContent = "—";
-      if (worlds) worlds.textContent = "—";
-      if (uptime) uptime.textContent = "—";
-      if (version) version.textContent = "—";
-      setStatus("offline", "Server offline / tidak terjangkau");
+  <style>
+    .hero {
+      padding: 88px 0 56px;
+      text-align: center;
     }
-  }
 
-  refresh();
-  setInterval(refresh, 30000);
-</script>
+    .hero h1 {
+      font-size: clamp(2.1rem, 5.5vw, 3.4rem);
+      line-height: 1.15;
+      margin: 20px 0 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .accent {
+      color: var(--accent);
+      text-shadow: 0 0 32px rgba(74, 222, 128, 0.45);
+    }
+
+    .hero .sub {
+      color: var(--muted);
+      max-width: 640px;
+      margin: 0 auto 28px;
+      font-size: 1.06rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .badge .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .badge.online .dot {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .badge.offline .dot {
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+    }
+
+    .badge.checking .dot {
+      background: var(--warn);
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .cta {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hero .note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .section {
+      padding: 44px 0;
+    }
+
+    .section h2 {
+      font-size: 1.6rem;
+      margin: 0 0 6px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin: 0 0 22px;
+      font-size: 0.95rem;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .status-hint {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+    }
+
+    .step {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .step-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+    }
+
+    .step h3 {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+    }
+
+    .step p {
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+    }
+
+    .controls-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .controls-table th,
+    .controls-table td {
+      padding: 12px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .controls-table thead th {
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .controls-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    kbd {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: ui-monospace, "Cascadia Code", monospace;
+      font-size: 0.85em;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    details {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    details p {
+      color: var(--muted);
+      margin: 10px 0 0;
+    }
+
+    code {
+      background: var(--panel-2);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 0.88em;
+    }
+  </style>
+
+  <script>
+    const main = document.querySelector("main[data-status-url]");
+    const statusUrl = main?.getAttribute("data-status-url") ?? "";
+    const badge = document.getElementById("status-badge");
+    const badgeText = document.getElementById("status-text");
+
+    function formatUptime(startedAt: number): string {
+      if (!startedAt) return "—";
+      const seconds = Math.max(0, Math.floor(Date.now() / 1000) - startedAt);
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      if (days > 0) return `${days}h ${hours}j`;
+      if (hours > 0) return `${hours}j ${minutes}m`;
+      return `${minutes}m`;
+    }
+
+    function setStatus(state: "online" | "offline" | "checking", text: string) {
+      if (!badge || !badgeText) return;
+      badge.className = `badge ${state}`;
+      badgeText.textContent = text;
+    }
+
+    async function refresh() {
+      const players = document.getElementById("stat-players");
+      const worlds = document.getElementById("stat-worlds");
+      const uptime = document.getElementById("stat-uptime");
+      const version = document.getElementById("stat-version");
+
+      if (!statusUrl) {
+        setStatus("offline", "Alamat status belum dikonfigurasi");
+        return;
+      }
+
+      try {
+        const response = await fetch(statusUrl, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        if (players) players.textContent = String(data.players ?? 0);
+        if (worlds) worlds.textContent = String(data.worlds ?? 0);
+        if (uptime) uptime.textContent = formatUptime(data.startedAt ?? 0);
+        if (version) version.textContent = String(data.version ?? "—");
+
+        setStatus(
+          "online",
+          data.players > 0
+            ? `Server online — ${data.players} pemain aktif`
+            : "Server online — belum ada pemain",
+        );
+      } catch {
+        if (players) players.textContent = "—";
+        if (worlds) worlds.textContent = "—";
+        if (uptime) uptime.textContent = "—";
+        if (version) version.textContent = "—";
+        setStatus("offline", "Server offline / tidak terjangkau");
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 30000);
+  </script>
 </Layout>
