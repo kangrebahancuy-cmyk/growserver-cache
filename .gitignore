@@ -17,7 +17,11 @@ pnpm-debug.log*
 .env
 .env.production
 
-# macOS-specific files
+# web client regrowtopia (diunduh otomatis oleh scripts/sync-client.mjs)
+public/play/
+public/_redirects
+
+# macos-specific files
 .DS_Store
 
 # jetbrains setting folder
