@@ -7,7 +7,8 @@
  * - Patches WebLoaderData/RTLoader.js so the play page can override the
  *   WebSocket URL (used for local ws:// testing; production relies on
  *   /growtopia/server_data.php).
- * - Regenerates public/_redirects (data package redirect, see PUBLIC_DATA_URL).
+ * - Regenerates public/_redirects (trailing slash for /play, data package
+ *   redirect from PUBLIC_DATA_URL).
  *
  * The 341 MB ReGrowtopia-1.52.data asset pack is NEVER downloaded here.
  * For local testing, fetch it once with:
@@ -19,7 +20,7 @@
  *   node scripts/sync-client.mjs            # download missing files only
  *   node scripts/sync-client.mjs --force    # re-download everything
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -86,6 +87,10 @@ function writeRedirects() {
   const dataUrl = (process.env.PUBLIC_DATA_URL || "").trim();
   const lines = [
     "# file ini dibuat otomatis oleh scripts/sync-client.mjs — jangan edit manual",
+    "",
+    "# client memuat aset dengan path relatif, jadi /play harus selalu",
+    "# diakses dengan trailing slash",
+    "/play /play/ 301",
     "",
   ];
 
