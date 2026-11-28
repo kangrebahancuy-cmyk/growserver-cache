@@ -1,0 +1,23 @@
+# Header cross-origin isolation untuk halaman /play (web client ReGrowtopia
+# memakai SharedArrayBuffer sehingga butuh crossOriginIsolated).
+/play
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/play/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+# File client besar: cache seminggu (nama file sudah versi, mis. -1.52).
+/play/ReGrowtopia-1.52.js
+  Cache-Control: public, max-age=604800
+/play/ReGrowtopia-1.52.wasm
+  Cache-Control: public, max-age=604800
+/play/WebLoaderData/*
+  Cache-Control: public, max-age=604800
+/play/ReGrowtopia-1.52.data
+  Cache-Control: public, max-age=604800
+
+# server_data.php jangan pernah di-cache (alamat server bisa berubah).
+/growtopia/server_data.php
+  Content-Type: text/html; charset=utf-8
+  Cache-Control: no-store
