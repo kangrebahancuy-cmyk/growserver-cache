@@ -1,0 +1,24 @@
+# Konfigurasi Netlify untuk situs GrowServer (growserver-cache).
+#
+# Environment variables yang perlu di-set di Netlify (Site settings >
+# Environment variables), lihat .env.example untuk daftar lengkap:
+#   PUBLIC_SERVER_NAME, PUBLIC_GAME_HOST, PUBLIC_GAME_PORT,
+#   PUBLIC_LOGIN_URL, PUBLIC_REGISTER_URL, PUBLIC_STATUS_URL, PUBLIC_DATA_URL
+
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+
+# server_data.php untuk web client: harus membalas 200 langsung untuk semua
+# metode (GET dan POST) karena fetch bridge client menolak redirect.
+[[redirects]]
+  from = "/growtopia/server_data.php"
+  to = "/.netlify/functions/server-data"
+  status = 200
+  force = true
+
+# Header _redirects (file data 341 MB) dibuat otomatis oleh scripts/sync-client.mjs
+# saat build, berdasarkan nilai PUBLIC_DATA_URL.
