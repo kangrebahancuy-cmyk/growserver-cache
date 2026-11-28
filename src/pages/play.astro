@@ -168,10 +168,11 @@ const clientConfig = import.meta.env.DEV
         background-color: #000;
       }
     </style>
-    <script>
+    <!-- is:inline wajib: script ini harus tetap classic script global -->
+    <script is:inline>
       var appName = "ReGrowtopia";
     </script>
-    <script set:html={`window.GROWSERVER_CLIENT_CONFIG = ${JSON.stringify(clientConfig)};`} />
+    <script is:inline set:html={`window.GROWSERVER_CLIENT_CONFIG = ${JSON.stringify(clientConfig)};`} />
   </head>
 
   <body>
@@ -214,6 +215,6 @@ const clientConfig = import.meta.env.DEV
     </div>
     <div id="hideAll"></div>
 
-    <script src="WebLoaderData/GameInterstitial.js?v=3"></script>
+    <script is:inline src="WebLoaderData/GameInterstitial.js?v=3"></script>
   </body>
 </html>
