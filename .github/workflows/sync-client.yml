@@ -1,0 +1,117 @@
+name: Sync web client cache
+
+# Menangkap file web client ReGrowtopia (public/play/) DAN menyinkronkan aset
+# public/growtopia agar byte-exact dengan paket data resmi — supaya situs
+# growserver-cache sepenuhnya mandiri (tidak bergantung creativeps).
+#
+# - Trigger push: hanya saat file workflow/script ini berubah.
+# - Trigger manual (workflow_dispatch): paksakan sinkronisasi; centang
+#   force_latest untuk mengambil versi terbaru dari CreativePS (mis.
+#   saat mereka rilis 1.54).
+# - Begitu file client + aset sudah ada di repo, run biasa TIDAK menghubungi
+#   CreativePS sama sekali (lihat scripts/capture-client.mjs).
+#
+# Setelah Action selesai, komputer lokal CUKUP `git pull` lalu `pnpm dev` —
+# paket data 341 MB dibangun LOKAL oleh scripts/build-data.mjs dari aset
+# public/growtopia yang sudah byte-exact (tanpa mengunduh dari CreativePS).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-client.yml"
+      - "scripts/capture-client.mjs"
+      - "scripts/sync-client.mjs"
+      - "scripts/sync-assets.mjs"
+      - "scripts/build-data.mjs"
+  workflow_dispatch:
+    inputs:
+      force_latest:
+        description: "Ambil versi terbaru dari CreativePS walau repo sudah punya file"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-client
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Capture file client
+        env:
+          FORCE_LATEST: ${{ inputs.force_latest && '1' || '' }}
+          CLIENT_SOURCE_BASE: https://play.creativeps.eu/creativegrowtopia_web
+          CLIENT_MIRROR_BASE: https://raw.githubusercontent.com/kangrebahancuy-cmyk/play.creativeps.eu/main/creativegrowtopia_web
+        run: node scripts/capture-client.mjs
+
+      - name: Sinkronkan aset public/growtopia ke paket data resmi
+        # Mengunduh paket data resmi 341 MB dari runner GitHub (yang bisa
+        # menjangkau CreativePS), memverifikasi sha256 == package_uuid, lalu
+        # menulis ulang aset lokal yang berbeda byte. Paket .data dikecualikan
+        # dari git oleh .gitignore (public/play/*.data).
+        env:
+          CLIENT_SOURCE_BASE: https://play.creativeps.eu/creativegrowtopia_web
+        run: node scripts/sync-assets.mjs
+
+      - name: Commit cache ke repo
+        run: |
+          git config user.name "growserver-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/play public/growtopia public/_headers
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan file client."
+          else
+            git commit -m "chore(client): cache ReGrowtopia v$(cat .client-version) + aset data [skip ci]"
+            git push
+            echo "COMMITTED=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Publikasikan paket data 341 MB ke GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLIENT_SOURCE_BASE: https://play.creativeps.eu/creativegrowtopia_web
+        continue-on-error: true
+        run: |
+          VERSION="$(cat .client-version)"
+          DATA="ReGrowtopia-${VERSION}.data"
+          TAG="client-v${VERSION}"
+          if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "$DATA"; then
+            echo "Aset $DATA sudah ada di release $TAG — lewati."
+            exit 0
+          fi
+          if [ -f "public/play/$DATA" ]; then
+            echo "Paket $DATA sudah berada di runner (hasil langkah sinkronisasi aset)."
+          else
+            echo "Mengunduh $DATA (341 MB) dari CreativePS…"
+            curl -fL --retry 5 --retry-delay 5 --retry-all-errors -C - \
+              -o "public/play/$DATA" "$CLIENT_SOURCE_BASE/$DATA"
+          fi
+          ls -la "public/play/$DATA"
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --title "Web client v$VERSION" \
+                 --notes "Arsip paket data web client ReGrowtopia v$VERSION (341 MB) milik repo growserver-cache — situs tidak lagi bergantung pada play.creativeps.eu. Aset byte-exact juga tersimpan di \`public/growtopia\` (bisa dibangun lokal lewat \`pnpm sync:data\`). Unduh manual: \`curl -L -C - -o $DATA <url file ini>\`"
+          gh release upload "$TAG" "public/play/$DATA" --clobber
+          rm -f "public/play/$DATA"
+          echo "DATA_RELEASED=1" >> "$GITHUB_ENV"
+
+      - name: Ringkasan
+        run: |
+          VERSION="$(cat .client-version)"
+          {
+            echo "## Cache web client ReGrowtopia v$VERSION"
+            echo ""
+            echo "- File client: \`public/play/\` (self-hosted di repo ini)"
+            echo "- Aset data byte-exact: \`public/growtopia/\` — paket .data 341 MB dibangun LOKAL lewat \`pnpm sync:data\` (otomatis juga saat \`pnpm dev\`)"
+            echo "- Arsip paket data: https://github.com/kangrebahancuy-cmyk/growserver-cache/releases/download/client-v$VERSION/ReGrowtopia-$VERSION.data"
+          } >> "$GITHUB_STEP_SUMMARY"

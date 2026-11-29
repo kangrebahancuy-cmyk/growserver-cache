@@ -17,8 +17,12 @@ pnpm-debug.log*
 .env
 .env.production
 
-# web client regrowtopia (diunduh otomatis oleh scripts/sync-client.mjs)
-public/play/
+# web client regrowtopia: file client di-commit oleh GitHub Action
+# (.github/workflows/sync-client.yml). Hanya paket data 341 MB yang tidak
+# masuk git (batas GitHub 100 MB/file) — dibangun lokal dari aset
+# public/growtopia, arsipnya di GitHub Release repo ini (tag client-v<versi>).
+public/play/*.data
+.client-version
 public/_redirects
 
 # macos-specific files

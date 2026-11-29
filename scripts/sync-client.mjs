@@ -1,64 +1,61 @@
 #!/usr/bin/env node
 /**
- * Sinkronisasi web client ReGrowtopia ke public/play/ + generate _redirects.
+ * Sinkronisasi & verifikasi web client ReGrowtopia — SELF-HOSTED.
  *
- * - Versi client dideteksi otomatis dari WebLoaderData/RTLoader.js, jadi
- *   update client di sisi CreativePS (mis. 1.52 -> 1.53) ditangani tanpa
- *   mengubah script ini.
- * - Sumber utama: situs live CreativePS. Fallback: mirror di repo
- *   play.creativeps.eu (di-refresh otomatis oleh GitHub Actions; paket data
- *   341 MB diterbitkan sebagai GitHub Release). Jika dua-duanya tidak
- *   terjangkau, file lokal yang sudah ada dipakai (mode offline) supaya
- *   `pnpm dev` tetap bisa jalan.
- * - Mem-patch WebLoaderData/RTLoader.js agar halaman play bisa meng-override
- *   URL WebSocket (dev lokal ws://; produksi tetap lewat server_data.php).
- * - Membuat ulang public/_redirects dan public/_headers sesuai versi.
+ * File client (ReGrowtopia-<versi>.js/.wasm + WebLoaderData/) DISIMPAN
+ * DI REPO INI pada public/play/ — di-commit otomatis oleh GitHub Action
+ * `.github/workflows/sync-client.yml`. Dev/build/produksi TIDAK
+ * mengunduh apa pun dari CreativePS.
  *
- * Paket data ReGrowtopia-<versi>.data (341 MB) TIDAK diunduh di sini.
- * Untuk tes lokal, unduh sekali (ganti versi sesuai keluaran script):
- *   curl -L -C - -o public/play/ReGrowtopia-1.53.data https://github.com/kangrebahancuy-cmyk/play.creativeps.eu/releases/download/client-v1.53/ReGrowtopia-1.53.data
- * (alternatif: https://play.creativeps.eu/creativegrowtopia_web/ReGrowtopia-1.53.data)
+ * Script ini:
+ * - mendeteksi versi dari public/play/WebLoaderData/RTLoader.js;
+ * - memastikan semua file client lengkap — yang hilang dipulihkan dari
+ *   raw repo ini sendiri (CLIENT_CACHE_BASE), bukan dari CreativePS;
+ * - mem-patch RTLoader.js agar halaman /play bisa meng-override URL
+ *   WebSocket (dev lokal ws://; produksi tetap lewat server_data.php);
+ * - membuat ulang public/_redirects + public/_headers sesuai versi;
+ * - bila paket data 341 MB (ReGrowtopia-<versi>.data) belum ada: MEMBANGUN
+ *   secara lokal dari aset public/growtopia (scripts/build-data.mjs) —
+ *   tanpa mengunduh apa pun. Aset byte-exact di-commit ke repo oleh Action
+ *   "Sync web client cache".
  *
  * Usage:
- *   node scripts/sync-client.mjs            # unduh file yang belum ada saja
- *   node scripts/sync-client.mjs --force    # unduh ulang semuanya
+ *   pnpm sync:client         # verifikasi + generate _redirects/_headers (+ build .data bila belum ada)
+ *   pnpm sync:client:force   # paksa unduh ulang file client dari repo ini
+ *   pnpm sync:data           # paksa bangun ulang paket .data dari aset lokal
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
-const force = process.argv.includes("--force");
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const playDir = join(root, "public", "play");
 
-const APP_NAME = "ReGrowtopia";
+export const APP_NAME = "ReGrowtopia";
+export const REPO_SLUG = "kangrebahancuy-cmyk/growserver-cache";
 
 const trimSlash = (s) => s.replace(/\/+$/, "");
-const CLIENT_SOURCE_BASE = trimSlash(
-  process.env.CLIENT_SOURCE_BASE || "https://play.creativeps.eu/creativegrowtopia_web",
-);
-const CLIENT_MIRROR_BASE = trimSlash(
-  process.env.CLIENT_MIRROR_BASE ||
-    "https://raw.githubusercontent.com/kangrebahancuy-cmyk/play.creativeps.eu/main/creativegrowtopia_web",
+
+/** Basis URL GitHub Release repo ini — arsip paket data 341 MB. */
+export const RELEASE_BASE = `https://github.com/${REPO_SLUG}/releases/download`;
+
+/** Basis raw repo ini — sumber pemulihan file client (self-hosted). */
+export const SELF_CACHE_BASE = trimSlash(
+  process.env.CLIENT_CACHE_BASE ||
+    `https://raw.githubusercontent.com/${REPO_SLUG}/main/public/play`,
 );
 
-// Base GitHub Releases mirror (tautan unduhan paket data), diturunkan dari
-// URL mirror raw.githubusercontent.com.
-const RELEASE_BASE = (() => {
-  const m = CLIENT_MIRROR_BASE.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/[^/]+\//);
-  return m
-    ? `https://github.com/${m[1]}/${m[2]}/releases/download`
-    : "https://github.com/kangrebahancuy-cmyk/play.creativeps.eu/releases/download";
-})();
-
+const force = process.argv.includes("--force");
+const wantData = process.argv.includes("--data");
 const rtLoaderPath = "WebLoaderData/RTLoader.js";
-const rtTarget = join(playDir, rtLoaderPath);
 
-function detectVersion(text) {
+export function detectVersion(text) {
   return text.match(/var gameVersion = "([^"]+)"/)?.[1] || "";
 }
 
-function compareVersions(a, b) {
+export function compareVersions(a, b) {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -68,7 +65,7 @@ function compareVersions(a, b) {
   return 0;
 }
 
-function patchRtLoader(text) {
+export function patchRtLoader(text) {
   if (text.includes("GROWSERVER_CLIENT_CONFIG")) return { text, alreadyPatched: true };
   // anchor: kompatibel LF maupun CRLF
   const m = text.match(/var Module = \{(\r?\n)(\tdownloadDataPackage: DownloadGameData,)/);
@@ -85,79 +82,25 @@ function patchRtLoader(text) {
   return { text: text.replace(m[0], patched) };
 }
 
-async function fetchUrl(url) {
+export function clientEntries(version) {
+  return [
+    { local: rtLoaderPath },
+    { local: "WebLoaderData/GameInterstitial.js" },
+    { local: "WebLoaderData/logo.png" },
+    { local: `${APP_NAME}-${version}.js` },
+    { local: `${APP_NAME}-${version}.wasm` },
+  ];
+}
+
+/** Unduh `url` (mengikuti redirect) dan streaming-kan ke `target`. */
+async function fetchTo(url, target) {
   const res = await fetch(url, { redirect: "follow" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res;
+  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} — ${url}`);
+  mkdirSync(dirname(target), { recursive: true });
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(target));
 }
 
-async function fetchFromBases(relPath) {
-  let lastError;
-  for (const base of [CLIENT_SOURCE_BASE, CLIENT_MIRROR_BASE]) {
-    try {
-      const url = `${base}/${relPath}`;
-      return { res: await fetchUrl(url), url };
-    } catch (err) {
-      lastError = new Error(`${err.message} — ${base}/${relPath}`);
-    }
-  }
-  throw lastError;
-}
-
-// RTLoader adalah "orakel versi": kandidat = live, mirror, lokal (jika ada).
-// Yang dipilih: kandidat dengan versi tertinggi (seri dimenangkan live).
-async function acquireRtLoader() {
-  const candidates = [];
-  for (const [base, src] of [
-    [CLIENT_SOURCE_BASE, "live"],
-    [CLIENT_MIRROR_BASE, "mirror"],
-  ]) {
-    try {
-      const res = await fetchUrl(`${base}/${rtLoaderPath}`);
-      const text = await res.text();
-      const version = detectVersion(text);
-      if (version) candidates.push({ text, src, version });
-      else console.warn(`  ! RTLoader dari ${src} tidak memuat versi — dilewati`);
-    } catch {
-      /* sumber tidak terjangkau — lanjut ke kandidat berikutnya */
-    }
-  }
-  if (existsSync(rtTarget)) {
-    const text = readFileSync(rtTarget, "utf-8");
-    const version = detectVersion(text);
-    if (version) candidates.push({ text, src: "lokal", version });
-  }
-  if (!candidates.length) {
-    throw new Error("RTLoader.js tidak tersedia (live, mirror, dan lokal semuanya gagal)");
-  }
-  candidates.sort((a, b) => compareVersions(b.version, a.version));
-  return candidates[0];
-}
-
-async function grabFile(entry) {
-  const target = join(playDir, entry.local);
-  if (!force && existsSync(target)) {
-    console.log(`  = ${entry.local} (sudah ada, lewati)`);
-    return true;
-  }
-  try {
-    const { res, url } = await fetchFromBases(entry.remote);
-    mkdirSync(dirname(target), { recursive: true });
-    // semua file ditulis apa adanya (byte-exact); patch hanya di RTLoader
-    writeFileSync(target, new Uint8Array(await res.arrayBuffer()));
-    console.log(`  > ${entry.local} OK (${url.startsWith(CLIENT_SOURCE_BASE) ? "live" : "mirror"})`);
-    return true;
-  } catch (err) {
-    if (existsSync(target)) {
-      console.warn(`  ! ${entry.local}: sumber tidak terjangkau (${err.message}) — memakai file lokal`);
-      return true;
-    }
-    console.error(`  x ${entry.local}: ${err.message}`);
-    return false;
-  }
-}
-
-function cleanStaleFiles(version) {
+export function cleanStaleFiles(version) {
   if (!existsSync(playDir)) return;
   const keep = new Set([
     `${APP_NAME}-${version}.js`,
@@ -175,7 +118,7 @@ function cleanStaleFiles(version) {
   }
 }
 
-function writeRedirects(version) {
+export function writeRedirects(version) {
   const dataUrl = (process.env.PUBLIC_DATA_URL || "").trim();
   const lines = [
     "# file ini dibuat otomatis oleh scripts/sync-client.mjs — jangan edit manual",
@@ -200,7 +143,7 @@ function writeRedirects(version) {
   );
 }
 
-function writeHeaders(version) {
+export function writeHeaders(version) {
   const lines = [
     "# file ini dibuat otomatis oleh scripts/sync-client.mjs — jangan edit manual",
     "",
@@ -234,68 +177,111 @@ function writeHeaders(version) {
 }
 
 async function main() {
-  console.log("sinkronisasi client regrowtopia");
-  console.log(`  sumber utama : ${CLIENT_SOURCE_BASE}`);
-  console.log(`  mirror       : ${CLIENT_MIRROR_BASE}`);
+  console.log("sinkronisasi client regrowtopia (self-hosted di repo ini)");
+  console.log(`  sumber pemulihan : ${SELF_CACHE_BASE}`);
   mkdirSync(playDir, { recursive: true });
 
-  let rt;
-  try {
-    rt = await acquireRtLoader();
-  } catch (err) {
-    console.error(`  x ${err.message}`);
-    console.error("    Cek koneksi internet Anda, lalu jalankan ulang (atau: pnpm sync:client:force).");
+  // 1. RTLoader.js = orakel versi (lokal dulu; barunya dari raw repo ini).
+  const rtTarget = join(playDir, rtLoaderPath);
+  let rtText = existsSync(rtTarget) ? readFileSync(rtTarget, "utf-8") : null;
+  if (force || !rtText) {
+    try {
+      const res = await fetch(`${SELF_CACHE_BASE}/${rtLoaderPath}`, { redirect: "follow" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const remote = await res.text();
+      const remoteVersion = detectVersion(remote);
+      if (!remoteVersion) throw new Error("tidak memuat versi");
+      if (!rtText || force || compareVersions(remoteVersion, detectVersion(rtText)) > 0) {
+        rtText = remote;
+        console.log("  > WebLoaderData/RTLoader.js diambil dari raw repo ini");
+      }
+    } catch (err) {
+      if (!rtText) {
+        console.error(`  x RTLoader.js tidak ada lokal dan ${SELF_CACHE_BASE} tidak terjangkau (${err.message})`);
+        console.error('    Jalankan GitHub Action "Sync web client cache" di repo ini, atau');
+        console.error("    pastikan checkout Anda memuat public/play/ (file client di-commit ke repo).");
+        process.exit(1);
+      }
+      console.warn(`  ! raw repo tidak terjangkau (${err.message}) — memakai file lokal`);
+    }
+  }
+
+  const version = detectVersion(rtText);
+  if (!version) {
+    console.error("  x RTLoader.js lokal tidak memuat versi — jalankan ulang Action sync-client.");
     process.exit(1);
   }
 
-  const patched = patchRtLoader(rt.text);
+  // 2. Patch RTLoader (idempotent) lalu tulis.
+  const patched = patchRtLoader(rtText);
   mkdirSync(dirname(rtTarget), { recursive: true });
   writeFileSync(rtTarget, patched.text, "utf-8");
   if (patched.alreadyPatched) {
-    console.log(`  > ${rtLoaderPath} (versi ${rt.version}, sumber ${rt.src}; sudah dipatch)`);
+    console.log(`  > ${rtLoaderPath} (versi ${version}; sudah dipatch)`);
   } else if (patched.failed) {
-    console.log(`  > ${rtLoaderPath} (versi ${rt.version}, sumber ${rt.src})`);
+    console.log(`  > ${rtLoaderPath} (versi ${version})`);
     console.warn(
       "    ! anchor patch RTLoader tidak ditemukan — override websocketUrl lokal tidak akan berfungsi (produksi tetap aman)",
     );
   } else {
-    console.log(
-      `  > ${rtLoaderPath} (versi ${rt.version}, sumber ${rt.src}; patch websocket override diterapkan)`,
-    );
+    console.log(`  > ${rtLoaderPath} (versi ${version}; patch websocket override diterapkan)`);
   }
 
-  const version = rt.version;
-  const entries = [
-    { remote: "WebLoaderData/GameInterstitial.js", local: "WebLoaderData/GameInterstitial.js" },
-    { remote: "WebLoaderData/logo.png", local: "WebLoaderData/logo.png" },
-    { remote: `${APP_NAME}-${version}.js`, local: `${APP_NAME}-${version}.js` },
-    { remote: `${APP_NAME}-${version}.wasm`, local: `${APP_NAME}-${version}.wasm` },
-  ];
-
+  // 3. Pastikan semua file client ada; pulihkan yang hilang dari raw repo ini.
   let ok = true;
-  for (const entry of entries) {
-    if (!(await grabFile(entry))) ok = false;
+  for (const entry of clientEntries(version)) {
+    if (entry.local === rtLoaderPath) continue; // sudah ditangani di atas
+    const target = join(playDir, entry.local);
+    if (!force && existsSync(target)) {
+      console.log(`  = ${entry.local} (sudah ada, lewati)`);
+      continue;
+    }
+    try {
+      await fetchTo(`${SELF_CACHE_BASE}/${entry.local}`, target);
+      console.log(`  > ${entry.local} OK (raw repo ini)`);
+    } catch (err) {
+      console.error(`  x ${entry.local}: ${err.message}`);
+      ok = false;
+    }
   }
 
   cleanStaleFiles(version);
   writeRedirects(version);
   writeHeaders(version);
 
+  // 4. Paket data 341 MB: BANGUN LOKAL dari aset public/growtopia — tanpa
+  //    unduhan dari mana pun. Aset byte-exact di-commit ke repo oleh Action
+  //    "Sync web client cache"; metadata (offset + sha256) tertanam di .js.
   const dataName = `${APP_NAME}-${version}.data`;
-  if (!existsSync(join(playDir, dataName)) && !(process.env.PUBLIC_DATA_URL || "").trim()) {
-    console.log("");
-    console.log(`PERHATIAN: ${dataName} (341 MB) belum ada.`);
-    console.log("Unduh sekali untuk tes lokal — mirror GitHub (stabil, mendukung resume):");
-    console.log(`  curl -L -C - -o public/play/${dataName} ${RELEASE_BASE}/client-v${version}/${dataName}`);
-    console.log("Alternatif langsung dari CreativePS:");
-    console.log(`  curl -L -C - -o public/play/${dataName} ${CLIENT_SOURCE_BASE}/${dataName}`);
-    console.log("Produksi: hosting file di VPS GrowServer lalu set PUBLIC_DATA_URL.");
+  const dataPath = join(playDir, dataName);
+  const dataExists = existsSync(dataPath);
+  if (!dataExists || wantData) {
+    if (!dataExists) {
+      console.log("");
+      console.log(`paket data ${dataName} belum ada — membangun dari aset lokal public/growtopia…`);
+    }
+    try {
+      const { buildDataIfNeeded } = await import("./build-data.mjs");
+      await buildDataIfNeeded({ force: wantData && dataExists });
+    } catch (err) {
+      console.warn(`  ! ${String(err.message || err).split("\n").join("\n    ")}`);
+      if (!existsSync(dataPath)) {
+        console.warn("    Alternatif: unduh sekali dari GitHub Release repo ini (stabil, resume):");
+        console.warn(`      curl -L -C - -o public/play/${dataName} ${RELEASE_BASE}/client-v${version}/${dataName}`);
+        console.warn("    Produksi: hosting file di VPS GrowServer lalu set PUBLIC_DATA_URL.");
+      }
+      if (wantData) ok = false;
+    }
   }
 
   if (!ok) process.exit(1);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

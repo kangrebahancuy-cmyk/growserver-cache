@@ -7,7 +7,8 @@ Browser (situs ini, mis. https://growserver-cache.netlify.app)
  ├─ /                          landing page + panel status (GET /status GrowServer)
  ├─ /play                      web client ReGrowtopia (Emscripten/WASM)
  │   ├─ POST /growtopia/server_data.php   → alamat server (bridge wss)
- │   ├─ GET  /play/ReGrowtopia-<versi>.data → paket aset 341 MB (hosting di VPS)
+ │   ├─ GET  /play/ReGrowtopia-<versi>.js/.wasm → client (self-hosted, di repo ini)
+ │   ├─ GET  /play/ReGrowtopia-<versi>.data → paket aset 341 MB (dibangun lokal)
  │   └─ wss://<server>:443/               → ENet over WebSocket (subprotocol "binary")
  └─ GrowServer (VPS Anda)
      ├─ Caddy :443        TLS + proxy websocket → localhost:17903, /status → :17900
@@ -34,19 +35,13 @@ Dokumentasi lengkap sisi server: [`docs/web-client.md`](https://github.com/kangr
    # bridge websocket berjalan di ws://127.0.0.1:17903
    ```
 
-2. **Unduh paket data 341 MB** (sekali saja, untuk tes lokal). Versi client saat ini **1.53** — versi 1.52 sudah dihapus dari server CreativePS. Sumber mirror GitHub (stabil, mendukung resume):
+2. **Paket data 341 MB — TIDAK perlu diunduh.** `pnpm dev` membangunnya secara OTOMATIS dari aset `public/growtopia` yang sudah tersimpan di repo ini (asetnya disinkronkan byte-exact oleh Action "Sync web client cache"). Versi client saat ini **1.53**. Bila ingin membangun ulang manual:
 
    ```bash
-   curl -L -C - -o public/play/ReGrowtopia-1.53.data https://github.com/kangrebahancuy-cmyk/play.creativeps.eu/releases/download/client-v1.53/ReGrowtopia-1.53.data
+   pnpm sync:data        # bangun ulang public/play/ReGrowtopia-1.53.data dari aset lokal
    ```
 
-   Alternatif langsung dari CreativePS (bila jaringan Anda bisa menjangkaunya):
-
-   ```bash
-   curl -L -C - -o public/play/ReGrowtopia-1.53.data https://play.creativeps.eu/creativegrowtopia_web/ReGrowtopia-1.53.data
-   ```
-
-   Jika muncul `curl: (7) Failed to connect`, lihat tabel Troubleshooting di bawah.
+   File client lainnya (`.js`, `.wasm`, `WebLoaderData/`) juga **sudah tersimpan di repo ini** (`public/play/`) — jadi dev/build **tidak mengunduh apa pun dari internet**.
 
 3. **Jalankan situs:**
 
@@ -77,8 +72,7 @@ Semua konfigurasi lewat environment variables (lihat [`.env.example`](.env.examp
 | `PUBLIC_STATUS_URL` | Endpoint status (`GET /status`) | `http://127.0.0.1:17900/status` |
 | `PUBLIC_DATA_URL` | URL file data 341 MB di VPS | kosong (pakai file lokal) |
 | `PUBLIC_WEBSOCKET_URL` | Override penuh URL wss (kasus khusus) | kosong |
-| `CLIENT_SOURCE_BASE` | Sumber utama file web client | situs live CreativePS |
-| `CLIENT_MIRROR_BASE` | Sumber cadangan file web client | repo `play.creativeps.eu` Anda |
+| `CLIENT_CACHE_BASE` | Sumber pemulihan file client | raw GitHub repo ini |
 
 ## Deploy ke Netlify
 
@@ -126,41 +120,47 @@ Di VPS GrowServer:
    - `/status` → `localhost:17900`
    - `/data/*` → file server untuk paket 341 MB dengan CORS
 
-3. **Paket data 341 MB** — unduh sekali ke VPS:
+3. **Paket data 341 MB** — unduh sekali ke VPS dari **GitHub Release repo ini**:
 
    ```bash
    sudo mkdir -p /var/www/growserver-data
    sudo curl -L -C - -o /var/www/growserver-data/ReGrowtopia-1.53.data \
-     https://github.com/kangrebahancuy-cmyk/play.creativeps.eu/releases/download/client-v1.53/ReGrowtopia-1.53.data
+     https://github.com/kangrebahancuy-cmyk/growserver-cache/releases/download/client-v1.53/ReGrowtopia-1.53.data
    ```
 
-   Ganti `1.53` sesuai versi client yang berlaku (jalankan `pnpm sync:client` untuk melihat versi terkini; alternatif sumber: `https://play.creativeps.eu/creativegrowtopia_web/ReGrowtopia-1.53.data`).
+   Ganti `1.53` sesuai versi client yang berlaku (lihat release terbaru di halaman Releases repo ini, atau jalankan `pnpm sync:client`).
 
 4. Arahkan DNS `play.growserverku.com` (dan `login.` / `cdn.` bila dipakai) ke IP VPS, lalu jalankan `bun run start` (atau `start:local` untuk dev).
 
-## File Web Client
+## File Web Client (Self-Hosted)
 
-File client (`ReGrowtopia-<versi>.js`, `.wasm`, `WebLoaderData/`) **tidak disimpan di repo ini** — `scripts/sync-client.mjs` mengunduhnya saat `pnpm dev`/`pnpm build`:
+File client (`ReGrowtopia-<versi>.js`, `.wasm`, `WebLoaderData/`) **disimpan langsung di repo ini** (`public/play/`) dan disajikan same-origin oleh hosting statis — **dev, build, dan produksi tidak mengunduh apa pun dari CreativePS**.
 
-- **Versi terdeteksi otomatis** dari `WebLoaderData/RTLoader.js` (saat ini 1.53). Update client di sisi CreativePS (mis. 1.52 → 1.53) ditangani tanpa mengubah apa pun — versi 1.52 memang sudah dihapus dari server mereka.
-- Sumber utama: situs live CreativePS. Bila tidak terjangkau (mis. diblokir ISP), otomatis fallback ke **mirror** di repo `play.creativeps.eu` (`CLIENT_MIRROR_BASE`), lalu ke file lokal yang sudah ada (mode offline) — `pnpm dev` tetap jalan.
-- Mirror di-refresh otomatis oleh **GitHub Actions** di repo `play.creativeps.eu` (`.github/workflows/mirror-client.yml`), yang juga menerbitkan **paket data 341 MB sebagai GitHub Release** — sumber unduhan paling stabil untuk jaringan yang tidak bisa menjangkau play.creativeps.eu.
-- Script ini juga mem-patch `RTLoader.js` (override URL WebSocket untuk dev lokal, kompatibel LF/CRLF) dan membuat `public/_redirects` + `public/_headers` sesuai versi client.
-- Paksa unduh ulang semua file: `pnpm sync:client:force`.
+- **Capture & commit otomatis**: GitHub Action [`sync-client.yml`](.github/workflows/sync-client.yml) menjalankan [`scripts/capture-client.mjs`](scripts/capture-client.mjs) yang mengunduh file client (sumber berurutan: repo sendiri → situs live CreativePS → mirror repo `play.creativeps.eu`), mem-patch `RTLoader.js` (override URL WebSocket untuk dev lokal), lalu meng-commit hasilnya ke `main`.
+- **Mandiri secara default**: begitu file sudah ada di repo, Action berikutnya tidak menghubungi CreativePS sama sekali — versi lokal yang dipakai. Situs tetap jalan walau CreativePS mati.
+- **Update versi manual**: saat CreativePS merilis versi baru (mis. 1.53 → 1.54), jalankan Action **"Sync web client cache"** dari tab Actions dengan input **force_latest** dicentang. File baru otomatis di-commit dan paket data barunya diterbitkan sebagai Release.
+- **Paket data 341 MB tidak masuk git** (batas GitHub 100 MB/file), tapi **dibangun secara LOKAL** oleh [`scripts/build-data.mjs`](scripts/build-data.mjs) dari aset `public/growtopia`: metadata (daftar file + offset + sha256) tertanam di dalam `ReGrowtopia-<versi>.js`, dan file `.data` hanyalah konkatensi seluruh aset sesuai offset tersebut. Karena asetnya byte-exact, hasil bangunan lokal pun sha256-nya identik dengan paket resmi. Ini dijalankan otomatis oleh `pnpm dev` / `pnpm build` / `pnpm sync:data`.
+- Action yang sama juga menerbitkan arsip `.data` sebagai **GitHub Release** (tag `client-v<versi>`) — berguna sebagai cadangan unduhan untuk VPS produksi (`PUBLIC_DATA_URL`). Catatan: URL release tidak menyertakan header CORS, jadi untuk dimainkan langsung dari browser tetap sediakan `PUBLIC_DATA_URL` dari VPS Anda.
+- [`scripts/sync-client.mjs`](scripts/sync-client.mjs) (dijalankan otomatis sebelum `dev`/`build`) memverifikasi kelengkapan file, memulihkan yang hilang dari raw repo ini sendiri, membersihkan file versi lama, dan membuat `public/_redirects` + `public/_headers` sesuai versi.
 
 ## Struktur Penting
 
 ```
-├── scripts/sync-client.mjs          unduh + patch web client, generate _redirects/_headers
-├── src/config.ts                    konfigurasi pusat (env vars)
-├── src/pages/index.astro            landing + panel status
-├── src/pages/play.astro             halaman game (web client)
+├── .github/workflows/sync-client.yml  Action: capture client + sinkron aset + release paket .data
+├── scripts/capture-client.mjs         unduh client dari sumber eksternal (dipakai Action)
+├── scripts/sync-client.mjs            verifikasi file + _redirects/_headers + build .data lokal
+├── scripts/build-data.mjs             bangun paket .data dari aset public/growtopia (tanpa unduhan)
+├── scripts/sync-assets.mjs            (runner) sinkronkan aset ke paket resmi — dipakai Action
+├── src/config.ts                      konfigurasi pusat (env vars)
+├── src/pages/index.astro              landing + panel status
+├── src/pages/play.astro               halaman game (web client)
 ├── src/pages/growtopia/server_data.php.ts   endpoint server_data (GET/POST dev)
 ├── netlify/functions/server-data.mjs fungsi Netlify untuk server_data (semua metode)
 ├── api/server-data.js               fungsi Vercel (alternatif)
 ├── public/_headers                  COOP/COEP + cache (dibuat ulang oleh sync)
+├── public/play/                     web client ReGrowtopia (di-commit oleh Action)
+├── public/growtopia/                aset game byte-exact (di-commit oleh Action; sumber paket .data lokal)
 ├── netlify.toml / vercel.json       konfigurasi hosting
-└── public/growtopia/                aset CDN fallback (path /growtopia/...)
 ```
 
 ## Troubleshooting
@@ -168,11 +168,12 @@ File client (`ReGrowtopia-<versi>.js`, `.wasm`, `WebLoaderData/`) **tidak disimp
 | Gejala | Penyebab / solusi |
 | --- | --- |
 | `ERR_PNPM_IGNORED_BUILDS (esbuild, sharp)` saat `pnpm install` | pnpm 10 memblokir build script dependency. Sudah diizinkan lewat `pnpm.onlyBuiltDependencies` di `package.json` (pastikan `git pull`); bila masih muncul, jalankan `pnpm approve-builds` lalu pilih `esbuild` + `sharp`. |
-| `curl: (7) Failed to connect to play.creativeps.eu:443` | Jaringan/DNS Anda tidak menjangkau CreativePS. Pakai URL mirror GitHub (langkah 2), atau coba `ipconfig /flushdns`, pin IP Cloudflare (`curl --resolve play.creativeps.eu:443:104.21.79.160 ...`), atau VPN. |
-| `ReGrowtopia-1.52.data` 404 / versi client berubah | CreativePS sudah menghapus versi 1.52; client sekarang 1.53. Script sync mendeteksi versi otomatis — jalankan `pnpm sync:client:force`, lalu unduh paket data versi baru sesuai keluaran script. |
+| GitHub Action gagal mengunduh dari `play.creativeps.eu` | Situs CreativePS sedang tidak terjangkau. File client lama tetap aman di repo (situs tidak terpengaruh). Jalankan ulang Action lain waktu; untuk versi baru, centang `force_latest`. |
+| Versi client berubah (mis. 1.53 → 1.54) | Jalankan Action "Sync web client cache" dengan `force_latest`, lalu `pnpm sync:data`, dan perbarui `PUBLIC_DATA_URL` di dashboard hosting ke versi baru. |
 | "This build needs HTTPS (or localhost) and the server headers …" | Header COOP/COEP tidak aktif di `/play`. Di Netlify/Cloudflare sudah diatur `public/_headers`; hosting lain perlu konfigurasi manual. |
 | Game terbuka tapi "Can't connect to Creative Growtopia servers" | `server_data.php` mengarah ke host/port yang salah, atau bridge GrowServer tidak berjalan. Cek `PUBLIC_GAME_HOST`/`PUBLIC_GAME_PORT` dan log GrowServer. |
-| Gagal mengunduh data (341 MB) | File `ReGrowtopia-<versi>.data` belum ada: lokal → unduh ke `public/play/` (langkah 2); produksi → set `PUBLIC_DATA_URL` dan pastikan Caddy menyajikannya dengan CORS. |
+| `curl` ke creativeps gagal `schannel: SEC_E_INTERNAL_ERROR` | Masalah TLS Windows (schannel), bukan masalah repo. Repo ini tidak butuh creativeps — paket data dibangun lokal dari `public/growtopia`. Bila tetap perlu file dari creativeps, unduh lewat browser. |
+| Gagal membangun data ("aset belum lengkap") | Aset `public/growtopia` belum byte-exact — jalankan Action "Sync web client cache" lalu `git pull`, baru `pnpm sync:data`. Cadangan: unduh `.data` dari GitHub Release repo ini. |
 | Panel status offline | GrowServer mati, `PUBLIC_STATUS_URL` salah, atau endpoint `/status` tidak bisa diakses publik. |
 | Login ditolak ("Invalid GrowID or password") | Akun belum terdaftar (daftar lewat tautan Daftar) atau password salah. |
 | Desktop client (exe/apk) tidak bisa connect | Alur desktop tidak berubah — cek hosts file dan `growtopia1.com` seperti di README GrowServer. |

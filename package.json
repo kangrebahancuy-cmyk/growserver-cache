@@ -6,6 +6,8 @@
   "scripts": {
     "sync:client": "node scripts/sync-client.mjs",
     "sync:client:force": "node scripts/sync-client.mjs --force",
+    "sync:data": "node scripts/sync-client.mjs --data",
+    "build:cache": "node scripts/build-data.mjs",
     "dev": "node scripts/sync-client.mjs && astro dev",
     "build": "node scripts/sync-client.mjs && astro build",
     "preview": "astro preview",

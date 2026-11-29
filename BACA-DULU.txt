@@ -1,0 +1,51 @@
+============================================================
+ KIT GROWSERVER-CACHE - WEB CLIENT MANDIRI + .DATA LOKAL
+============================================================
+
+CARA PASANG (Windows):
+1. Ekstrak seluruh isi zip ini ke folder root repo growserver-cache
+   (contoh: D:\proyek aji\test\growserver-cache) - pilih "Extract All"
+   lalu arahkan ke folder repo, izinkan menimpa (Replace).
+2. Buka cmd di folder repo, lalu jalankan satu per satu:
+
+     git add .
+     git commit -m "kit: web client mandiri + bangun data lokal"
+     git push
+
+3. Buka https://github.com/kangrebahancuy-cmyk/growserver-cache/actions
+   dan tunggu Action "Sync web client cache" selesai (centang hijau,
+   biasanya 5-10 menit). Action inilah yang menyinkronkan aset
+   public/growtopia supaya byte-exact - runner GitHub yang mengunduh
+   dari creativeps, BUKAN komputer Anda.
+4. Setelah hijau, kembali ke cmd:
+
+     git pull
+     pnpm dev
+
+5. pnpm dev otomatis MEMBANGUN file data 341 MB dari aset
+   public/growtopia di repo - hasilnya identik byte-per-byte dengan
+   paket resmi (sha256 diverifikasi). TANPA unduhan dari creativeps.
+   Lalu buka http://localhost:4321/play
+
+ISI ZIP:
+  .github\workflows\sync-client.yml  Action: capture client + sinkron aset
+  scripts\build-data.mjs             bangun .data lokal dari public/growtopia
+  scripts\sync-client.mjs            verifikasi client + auto-build .data
+  scripts\capture-client.mjs         (runner) ambil file client
+  scripts\sync-assets.mjs            (runner) sinkronkan aset byte-exact
+  package.json                       + script build:cache
+  public\_headers                    COOP/COEP untuk /play
+  .env                               konfigurasi lokal (sudah siap, 127.0.0.1)
+  .env.example                       template konfigurasi
+  .gitignore                         abaikan .data/.env/dst
+  README.md                          dokumentasi lengkap
+  setup.cmd                          installer alternatif (unduh ulang kit)
+
+CATATAN:
+- File .env di zip ini sudah berisi default untuk tes lokal
+  (GrowServer di 127.0.0.1). .env tidak akan ikut ter-commit.
+- Kalau git push gagal karena login/captcha: unggah folder ini lewat
+  web GitHub (repo - Add file - Upload files), atau beri akses tulis
+  ke GitHub App untuk repo growserver-cache di
+  github.com/settings/installations lalu minta asisten push langsung.
+- Jangan hapus folder public\growtopia - itu sumber paket data lokal.
