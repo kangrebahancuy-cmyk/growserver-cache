@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ItemRenderer>
+	<Data>
+		<Sprite name="UCJUESTUDIO_0" fileName="game/mk0.rttex" textureSize="64" frame="0,0"/>
+        <Sprite name="UCJUESTUDIO_1" fileName="game/mk1.rttex" textureSize="32" frame="0,0"/>
+        
+        <Animations>
+			<SpriteAnimation name="UCJUESTUDIO_3" sprite="UCJUESTUDIO_0" animTime="1000" isLoop="true" playOnAction="JUMP|FALL|IDLE|WALK" autoPlay="true" >
+				<Frame>0,0</Frame>
+				<Frame>1,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>1,0</Frame>
+			</SpriteAnimation>
+			<SpriteCurveAnimation name="UCJUESTUDIO_4" isLoop="true" autoPlay="true" sprite="UCJUESTUDIO_1" animTime="175">
+				<Curve name="alpha">
+					<KeyFrame>0.f, 0.f</KeyFrame>
+					<KeyFrame>0.5f, 0.9.f</KeyFrame>
+					<KeyFrame>1.f, 0.f</KeyFrame>
+				</Curve>
+			</SpriteCurveAnimation>
+        </Animations>
+		
+
+		<RenderOptions>
+			<Default>
+				<Set name="PunchSoundOverride">HAND</Set>
+				<Set name="PlayDefaultPunchAudio">false</Set>
+			</Default>
+		</RenderOptions>
+	</Data>
+
+	<RenderRules>
+		<RenderHandItem>
+			<SpriteRender name="UCJUESTUDIO_0" rotateOffset="true" offset="17,3" blend="PREMULTIPLIED_ALPHA"/>
+            <SpriteRender name="UCJUESTUDIO_1" offset="5,0" onAction="PUNCH" blend="PREMULTIPLIED_ALPHA" stretchToTarget="true" alignmentLeft="LEFT_CENTER" alignmentRight="RIGHT_CENTER" drawShadow="false" flip="1,1" scale="1,1.5"/>
+		</RenderHandItem>
+
+		<OnPunchUpdate>
+			<AvatarTransform class="Face">
+				<Set name="face">MAD</Set>
+			</AvatarTransform>
+		    <AvatarTransform class="ArmAngle">
+			    <Set name="armName">arm2Angle</Set>
+			    <Set name="armAngle">1750</Set>
+			    <Set name="isAdditive">true</Set>
+			    <Set name="pointTowardsPunchTarget">false</Set>
+		    </AvatarTransform>
+		</OnPunchUpdate>
+	</RenderRules>
+</ItemRenderer>

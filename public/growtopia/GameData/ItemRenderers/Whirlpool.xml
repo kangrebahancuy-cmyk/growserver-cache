@@ -115,7 +115,6 @@
     <Update>
       <StopIf>
         <IsZombified>true</IsZombified>
-		  <IsSitting>true</IsSitting>
       </StopIf>
       <AvatarTransform class="ArmAngle">
         <Set name="armName">arm2Angle</Set>

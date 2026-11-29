@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ItemRenderer>
+	<Data>
+		<Sprite name="s_idle" fileName="game/UGCSpritesheet82v0.rttex" textureSize="150"/>
+		<Sprite name="s_punch" fileName="game/UGCSpritesheet82v0.rttex" textureSize="150"/>
+		<Sprite name="s_bubbles" fileName="game/UGCSpritesheet82v1.rttex" textureSize="128" frame="0,0"/>
+		<StateMachines>
+		<StateMachine name="Motion">
+			<States>
+				<State name="Idle" />
+				<State name="Move" />
+				<State name="Jump" />
+				<State name="Fall" />
+				<State name="Punch"/>
+			</States>
+			<Transitions>
+				<Transition to="Idle" from="Fall|Move|Jump|Punch" >
+					<Condition type="and">
+						<IsVariableBool name="onGround">true</IsVariableBool>
+						<IsVariableFloat name="speed.length" operator="Less" abs="true">0.1</IsVariableFloat>
+						<IsVariableBool name="isAttacking">false</IsVariableBool>
+						<IsAction operatorType="NotEqual">PUNCH</IsAction>
+					</Condition>
+				</Transition>
+				<Transition to="Move" from="Jump|Fall|Idle|Punch" >
+					<Condition type="and">
+						<IsVariableBool name="onGround">true</IsVariableBool>
+						<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+						<IsAction operatorType="NotEqual">PUNCH</IsAction>
+					</Condition>
+				</Transition>
+				<Transition to="Jump" from="Idle|Move|Fall|Punch" >
+					<Condition type="and">
+						<IsVariableBool name="onGround">false</IsVariableBool>
+						<IsVariableFloat name="speed.y" operator="Less">-0.1</IsVariableFloat>
+						<IsAction operatorType="NotEqual">PUNCH</IsAction>
+					</Condition>
+				</Transition>
+				<Transition to="Fall" from="Jump|Idle|Move|Punch" >
+					<Condition type="and">
+						<IsVariableBool name="onGround">false</IsVariableBool>
+						<IsVariableFloat name="speed.y" operator="Greater">0.1</IsVariableFloat>
+						<IsAction operatorType="NotEqual">PUNCH</IsAction>
+					</Condition>
+				</Transition>
+				<Transition to="Punch" from="Idle|Move|Jump|Fall">
+					<Condition type="and">
+						<IsAction>PUNCH</IsAction>
+					</Condition>
+				</Transition>
+			</Transitions>
+		</StateMachine>
+		<StateMachine name="IsDying">
+			<States>
+				<State name="False" />
+				<State name="True" />
+			</States>
+			<Transitions>
+				<Transition from="False" to="True">
+					<Condition>
+						<IsAction>DIE</IsAction>
+					</Condition>
+				</Transition>
+				<Transition from="True" to="False">
+					<Condition>
+						<IsAction operatorType="NotEqual">DIE</IsAction>
+					</Condition>
+				</Transition>
+			</Transitions>
+		</StateMachine>
+			<StateMachine name="Facing">
+				<States>
+					<State name="Left"/>
+					<State name="Right"/>
+				</States>
+				<Transitions>
+					<Transition to="Left" from="Right">
+						<Condition>
+							<IsFacingLeft>true</IsFacingLeft>
+						</Condition>
+					</Transition>
+					<Transition to="Right" from="Left">
+						<Condition>
+							<IsFacingLeft>false</IsFacingLeft>
+						</Condition>
+					</Transition>
+				</Transitions>
+			</StateMachine>
+
+		</StateMachines>
+	<Animations>
+		<SpriteAnimation name="s_Idle_Animation" playOnState="Motion.Idle" sprite="s_idle" animTime="1000" isLoop="true">
+			    <Frame>0,0</Frame>
+				<Frame>1,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>4,0</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="s_Punch_Animation" playOnState="Motion.Punch" sprite="s_punch" animTime="500" isLoop="true">
+				<Frame>0,4</Frame>
+				<Frame>1,4</Frame>
+				<Frame>2,4</Frame>
+				<Frame>3,4</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="s_Jump_Animation" playOnState="Motion.Jump" sprite="s_idle" animTime="300">
+                <Frame>0,2</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="s_Fall_Animation" playOnState="Motion.Fall" sprite="s_idle" animTime="400" isLoop="true">
+				<Frame>0,3</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="s_Walk_Animation" playOnState="Motion.Move" sprite="s_idle" animTime="400" isLoop="true">
+				<Frame>2,1</Frame>
+				<Frame>1,1</Frame>
+				<Frame>0,1</Frame>
+			</SpriteAnimation>
+	</Animations>
+		<ParticleSystems>
+			<ParticleSystem name="ps_Projectile_Right" updateStage="OnPunchStart" updateState="Facing.Right">
+				<Emitter>
+					<Set name="offset">60, -10074</Set>
+					<Set name="particlesPerEmission">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">s_bubbles</Set>
+					<Select name="offset" input="punchCount">
+						<Item>-7, 0</Item>
+						<Item>7, 0</Item>
+					</Select>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Set name="rotateWithVelocity">true</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>1, 1</KeyFrame>
+					</Curve>
+					<Curve name="initialScale">
+						<KeyFrame>1, 1, 1</KeyFrame>
+						<KeyFrame>0, 1, 1</KeyFrame>
+					</Curve>
+					<Set name="lifeTime">0.8</Set>
+					<VectorTo name="initialVelocity" source="targetPos" duration="lifeTime" x="1" />
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="ps_Projectile_left" updateStage="OnPunchStart" updateState="Facing.Left">
+				<Emitter>
+					<Set name="offset">60, -10074</Set>
+					<Set name="particlesPerEmission">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">s_bubbles</Set>
+					<Select name="offset" input="punchCount">
+						<Item>-7, 0</Item>
+						<Item>7, 0</Item>
+					</Select>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Set name="flipY">true</Set>
+					<Set name="rotateWithVelocity">true</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>1, 1</KeyFrame>
+					</Curve>
+					<Curve name="initialScale">
+						<KeyFrame>1, 1, 1</KeyFrame>
+						<KeyFrame>0, 1, 1</KeyFrame>
+					</Curve>
+					<Set name="lifeTime">0.8</Set>
+					<VectorTo name="initialVelocity" source="targetPos" duration="lifeTime" x="1" />
+				</Particle>
+			</ParticleSystem>
+		</ParticleSystems>
+		<RenderOptions>
+			<Default>
+				<Set name="JumpEndStateRange">100</Set>
+				<Set name="ClothingOffsetFromShoes">10000</Set>
+				<Set name="IsRidingBird">true</Set>
+				<Set name="IsVehicle">true</Set>
+				<Set name="UserNameOffset">20</Set>
+				<Set name="RenderShoesWithMermaidTail">true</Set>
+				<Set name="ShoesHidesBodyLegs">true</Set>
+				<Set name="IsToRenderPants">false</Set>
+				<Set name="IgnoreDefaultDamagedTileEffect">true</Set>
+				<Set name="IgnoreDefaultDestroyedTileEffect">true</Set>
+				<Set name="HasDeathParticles">true</Set>
+				<Set name="HideAvatarOnDeath">false</Set>
+				<Set name="HideAngelOnDeath">true</Set>
+				<Set name="IncludeAllActions">true</Set>
+				<Set name="DefaultPunchSound">audio/realitytear.wav</Set>
+		        <Set name="PlayDefaultPunchAudio">true</Set>
+			</Default>
+		</RenderOptions>
+	</Data>
+	<RenderRules>
+		<RenderInFront>
+			<StopIf>
+				<IsVariableBool name="isMannequin">true</IsVariableBool>
+				<IsRenderMod>RENDER_MOD_MINI_YOU</IsRenderMod>
+			</StopIf>
+			<SpriteRender name="s_idle" offset="0,-10044" drawShadow="true" onState="Motion.Idle|Motion.Move|Motion.Jump|Motion.Fall" scale="0.8,0.8"/>
+			<SpriteRender name="s_punch" offset="0,-10044" drawShadow="true" onState="Motion.Punch" scale="0.8,0.8"/>
+		</RenderInFront>
+		<RenderShoes>
+			<StopIf>
+				<IsSitting>false</IsSitting>
+				<IsSleepingOnaBed>false</IsSleepingOnaBed>
+				<IsWearing slot="SHIRT">ITEM_ID_TACTICAL_STEALTH_DEVICE</IsWearing>
+			</StopIf>
+		</RenderShoes>
+	</RenderRules>
+</ItemRenderer>

@@ -1,0 +1,91 @@
+<?xml version="1.0" ?>
+<ItemRenderer>
+	<Data>
+		<Sprite name="SpriteLeg" fileName="game/glb9_parts.rttex" textureSize="32,32" frame="1,1" />
+		
+		<Animations>
+			<CurveAnimationVec3 name="AnimIdleL" animTime="100" isLoop="true" autoPlay="true" playOnAction="IDLE|PUNCH|JUMPEND">
+				<Curve name="leftLegPosition">
+					<KeyFrame>0.00,0,0,0</KeyFrame>
+					<KeyFrame>1.00,0,0,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+			<CurveAnimationVec3 name="AnimIdleR" animTime="100" isLoop="true" autoPlay="true" playOnAction="IDLE|PUNCH|JUMPEND">
+				<Curve name="rightLegPosition">
+					<KeyFrame>0.00,0,0,0</KeyFrame>
+					<KeyFrame>1.00,0,0,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+			<CurveAnimationVec3 name="AnimJumpL" animTime="100" isLoop="false" autoPlay="true" playOnAction="JUMPSTART|JUMP">
+				<Curve name="leftLegPosition">
+					<KeyFrame>0.00,0,0,0</KeyFrame>
+					<KeyFrame>1.00,0,4,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+			<CurveAnimationVec3 name="AnimJumpR" animTime="100" isLoop="false" autoPlay="true" playOnAction="JUMPSTART|JUMP">
+				<Curve name="rightLegPosition">
+					<KeyFrame>0.00,0,0,0</KeyFrame>
+					<KeyFrame>1.00,0,4,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+			<CurveAnimationVec3 name="AnimFallL" animTime="100" isLoop="false" autoPlay="true" playOnAction="FALL">
+				<Curve name="leftLegPosition">
+					<KeyFrame>0.00,0,4,0</KeyFrame>
+					<KeyFrame>1.00,0,0,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+			<CurveAnimationVec3 name="AnimFallR" animTime="100" isLoop="false" autoPlay="true" playOnAction="FALL">
+				<Curve name="rightLegPosition">
+					<KeyFrame>0.00,0,4,0</KeyFrame>
+					<KeyFrame>1.00,0,0,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+			<CurveAnimationVec3 name="AnimWalkL" animTime="500" isLoop="true" autoPlay="true" playOnAction="WALK">
+				<Curve name="leftLegPosition">
+					<KeyFrame>0.00,0,0,0</KeyFrame>
+					<KeyFrame>0.25,0,2,0</KeyFrame>
+					<KeyFrame>0.50,0,0,0</KeyFrame>
+					<KeyFrame>0.75,0,-2,0</KeyFrame>
+					<KeyFrame>1.00,0,0,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+			<CurveAnimationVec3 name="AnimWalkR" animTime="500" isLoop="true" autoPlay="true" playOnAction="WALK">
+				<Curve name="rightLegPosition">
+					<KeyFrame>0.00,0,0,0</KeyFrame>
+					<KeyFrame>0.25,0,-2,0</KeyFrame>
+					<KeyFrame>0.50,0,0,0</KeyFrame>
+					<KeyFrame>0.75,0,2,0</KeyFrame>
+					<KeyFrame>1.00,0,0,0</KeyFrame>
+				</Curve>
+			</CurveAnimationVec3>
+		</Animations>
+		<ParticleSystems>
+		</ParticleSystems>
+		<VariableMap>
+			<Set name="leftLegPosition">0,0,0</Set>
+			<Set name="rightLegPosition">0,0,0</Set>
+		</VariableMap>
+		<RenderOptions>
+			<Default>
+				<Set name="IncludeAllActions">true</Set>
+				<Set name="ShoesHidesBodyLegs">true</Set>
+				<Set name="ClothingOffsetFromShoes">-26</Set>
+				<Set name="UserNameOffset">40</Set>
+			</Default>
+		</RenderOptions>
+	</Data>
+	<RenderRules>
+		<RenderShoes>
+			<Group>
+				<Translate>leftLegPosition</Translate>
+				<Translate>-11,26,0</Translate>
+				<SpriteRender name="SpriteLeg" blend="PREMULTIPLIED_ALPHA" drawShadow="true" offset="8,-16"/>
+			</Group>
+			<Group>
+				<Translate>rightLegPosition</Translate>
+				<Translate>-11,26,0</Translate>
+				<SpriteRender name="SpriteLeg" blend="PREMULTIPLIED_ALPHA" drawShadow="true" offset="-8,-16"/>
+			</Group>
+		</RenderShoes>
+	</RenderRules>
+</ItemRenderer>

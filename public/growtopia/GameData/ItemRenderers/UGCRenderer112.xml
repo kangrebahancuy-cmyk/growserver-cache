@@ -1,0 +1,384 @@
+<?xml version="1.0"?>
+<ItemRenderer>
+	<Data>
+		<StateMachines>
+			<StateMachine name="Motion">
+				<States>
+					<State name="Idle" />
+					<State name="Move" />
+					<State name="Punch" />
+				</States>
+				<Transitions>
+					<Transition to="Idle" from="Move|Punch">
+						<Condition type="and">
+							<IsVariableFloat name="speed.length" operator="Less" abs="true">0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+						</Condition>
+					</Transition>
+					<Transition to="Move" from="Idle|Punch">
+						<Condition type="and">
+							<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+						</Condition>
+					</Transition>
+					<Transition to="Punch" from="Idle|Move">
+						<Condition>
+							<IsAction>PUNCH</IsAction>
+						</Condition>
+					</Transition>
+				</Transitions>
+			</StateMachine>
+		</StateMachines>
+		<Sprite name="UCJUESTUDIO_0" fileName="game/UGCSpritesheet112v0.rttex" textureSize="64" frame="1,0" />
+		<Sprite name="UCJUESTUDIO_1" fileName="game/UGCSpritesheet112v0.rttex" textureSize="64" frame="0,0" />
+		<Sprite name="UCJUESTUDIO_2" fileName="game/UGCSpritesheet112v0.rttex" textureSize="64" frame="1,1" />
+		<Sprite name="UCJUESTUDIO_3" fileName="game/UGCSpritesheet112v0.rttex" textureSize="64" frame="0,1" />
+		<Sprite name="UCJUESTUDIO_4" fileName="game/UGCSpritesheet112v0.rttex" textureSize="64" frame="0,2" />
+		<Sprite name="UCJUESTUDIO_5" fileName="game/UGCSpritesheet112v1.rttex" textureSize="32" frame="3,0" />
+		<Sprite name="UCJUESTUDIO_6" fileName="game/particles10.rttex" textureSize="32,32" frame="12,20" />
+		<Sprite name="UCJUESTUDIO_18" fileName="game/UGCSpritesheet112v0.rttex" textureSize="64" frame="1,2" />
+		<Sprite name="UCJUESTUDIO_21" fileName="game/UGCSpritesheet112v1.rttex" textureSize="32" frame="0,0" />
+		<Animations>
+			<SpriteAnimation name="UCJUESTUDIO_8" sprite="UCJUESTUDIO_2" animTime="1000" isLoop="true" playOnAction="PUNCH" autoPlay="true">
+				<Frame>1,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>5,1</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="UCJUESTUDIO_9" sprite="UCJUESTUDIO_3" animTime="1000" isLoop="true" playOnAction="PUNCH" autoPlay="true">
+				<Frame>0,1</Frame>
+				<Frame>2,1</Frame>
+				<Frame>4,1</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="UCJUESTUDIO_10" sprite="UCJUESTUDIO_0" animTime="1000" isLoop="true" playOnAction="IDLE|WALK|JUMP|JUMPSTART|FALL" autoPlay="true">
+				<Frame>1,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>5,0</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="UCJUESTUDIO_11" sprite="UCJUESTUDIO_1" animTime="1000" isLoop="true" playOnAction="IDLE|WALK|JUMP|JUMPSTART|FALL" autoPlay="true">
+				<Frame>0,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>4,0</Frame>
+			</SpriteAnimation>
+			<SpriteAnimation name="UCJUESTUDIO_19" sprite="UCJUESTUDIO_18" animTime="1200">
+				<Frame>8,2</Frame>
+				<Frame>1,2</Frame>
+				<Frame>2,2</Frame>
+				<Frame>3,2</Frame>
+				<Frame>4,2</Frame>
+			</SpriteAnimation>
+		</Animations>
+		<TileStampData>
+			<Set name="FileName">game/particles10.rttex</Set>
+			<Set name="EndFrame">5,22</Set>
+			<Set name="FrameCount">4</Set>
+		</TileStampData>
+		<ParticleSystems>
+			<ParticleSystem name="UCJUESTUDIO_13" updateStage="RenderPet" updateState="Motion.Punch">
+				<Emitter usePlayerFacing="true">
+					<Random name="emissionInterval" min="0.002" max="0.004" />
+					<Set name="infParticles">true</Set>
+					<Set name="lifeTime">0.25</Set>
+					<Set name="particlesPerEmission">3</Set>
+					<Set name="offset">0, -37.5</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">UCJUESTUDIO_5</Set>
+					<Set name="blendingMode">ADDITIVE</Set>
+					<Set name="lifeTime">0.15</Set>
+					<Set name="initialScale">2,2</Set>
+					<Set name="finalScale">4,4</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>1, 1</KeyFrame>
+					</Curve>
+					<Random name="targetPosOffset" min="-4, -50" max="4, 50" />
+					<VectorTo name="initialVelocity" source="targetPos" offset="targetPosOffset" duration="lifeTime" x="1" />
+					<Set name="rotateWithVelocity">true</Set>
+					<OnFinish>
+						<ParticleSystemName>UCJUESTUDIO_14</ParticleSystemName>
+					</OnFinish>
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_14">
+				<Emitter>
+					<Set name="emissionInterval">0.01</Set>
+					<Set name="infParticles">true</Set>
+					<Set name="lifeTime">0.5</Set>
+					<Set name="particlesPerEmission">2</Set>
+					<Set name="delay">-0.25</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">UCJUESTUDIO_5</Set>
+					<Set name="renderAlignment">CENTER</Set>
+					<Set name="blendingMode">ADDITIVE</Set>
+					<Random name="offset" min="-16, -16" max="16, 16" />
+					<Set name="initialAngle">360</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Curve name="initialScale">
+						<KeyFrame>0, 1.5, 1.5</KeyFrame>
+						<KeyFrame>1, 0.1, 0.1</KeyFrame>
+					</Curve>
+					<Set name="rotateWithVelocity">true</Set>
+					<RandomRadial name="initialVelocity" angleRange="0,360" radiusRange="60,80" />
+					<Set name="lifeTime">0.5</Set>
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_15" updateStage="OnDamagedTile">
+				<Emitter>
+					<Set name="offset">0,0</Set>
+					<Set name="lifeTime">1.5</Set>
+					<Set name="particlesPerEmission">16</Set>
+					<Set name="delayTimer">0</Set>
+				</Emitter>
+				<Particle randomSpriteFrame="true">
+					<Set name="sprite">UCJUESTUDIO_6</Set>
+					<Set name="blendingMode">ADDITIVE</Set>
+					<Set name="lifeTime">1.25</Set>
+					<Set name="initialRGB">1,1,1</Set>
+					<Set name="initialScale">0,2.25</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>0.75, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Curve name="initialScale">
+						<KeyFrame>0, 1.0, 1.0</KeyFrame>
+						<KeyFrame>1, 1.6, 1.6</KeyFrame>
+					</Curve>
+					<RandomRadial name="initialVelocity" angleRange="0,360" radiusRange="65,90" />
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_16" updateStage="OnDestroyedTile" secondary="UCJUESTUDIO_17">
+				<Emitter>
+					<Set name="particlesPerEmission">8</Set>
+					<Set name="lifeTime">2</Set>
+					<Set name="useTargetTileColorForTint">true</Set>
+				</Emitter>
+				<Particle randomSpriteFrame="true">
+					<Set name="sprite">UCJUESTUDIO_6</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Set name="useGravity">true</Set>
+					<Set name="interpolateScale">true</Set>
+					<Set name="initialScale">2,2</Set>
+					<Random name="finalScale" min="0.1, 0.1" max="0.4, 0.4" />
+					<Set name="lifeTime">1</Set>
+					<RandomRadial name="initialVelocity" angleRange="30,330" radiusRange="80,200" />
+					<Set name="gravityVector">0, 100</Set>
+					<Random name="initialRotationRate" min="-300" max="300" />
+					<Random name="posOffset" min="0.1, 0" max="16.1, 16.3" />
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_17">
+				<Emitter>
+					<Set name="lifeTime">1</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="particlesToEmit">20</Set>
+					<Set name="emissionInterval">0.2</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">UCJUESTUDIO_6</Set>
+					<Set name="blendingMode">ADDITIVE</Set>
+					<Set name="lifeTime">1.2</Set>
+					<Set name="initialRotationRate">150</Set>
+					<Curve name="initialScale">
+						<KeyFrame>0, 0, 0</KeyFrame>
+						<KeyFrame>0.4, 1, 1</KeyFrame>
+						<KeyFrame>0.8, 0.8, 0.8</KeyFrame>
+						<KeyFrame>1, 0, 0</KeyFrame>
+					</Curve>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 0.75</KeyFrame>
+						<KeyFrame>0.8, 0.6</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Set name="initialVelocity">0,0</Set>
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_20" updateStage="OnKilled" renderStage="RenderBehind">
+				<Emitter>
+					<Set name="lifeTime">1.3</Set>
+					<Set name="infParticles">true</Set>
+					<Set name="checkParticleNumToEmit">true</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="particlesToEmit">1</Set>
+					<Set name="useCharacterPos">true</Set>
+					<Set name="offset">0,-24</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">UCJUESTUDIO_18</Set>
+					<Set name="relativeToEmitter">true</Set>
+					<Set name="inSpecificOrder">true</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>0.6, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Set name="initialScale">1.5, 1.5</Set>
+					<Set name="lifeTime">1.2</Set>
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_22" updateStage="RenderPet">
+				<Emitter>
+					<Set name="useCharacterPos">true</Set>
+					<Set name="offset">0, -24</Set>
+					<Set name="emissionInterval">0.1</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="infParticles">true</Set>
+					<Set name="infLifeTime">true</Set>
+					<OrbitOffset>
+						<Set name="hasOrbit">true</Set>
+						<Set name="hOrbitPeriod">5000</Set>
+						<Set name="hAmplitude">18</Set>
+						<Set name="hTimeOffset">0</Set>
+						<Set name="vOrbitPeriod">5000</Set>
+						<Set name="vAmplitude">10</Set>
+						<Set name="vTimeOffset">0</Set>
+						<Set name="minScale">0.4</Set>
+						<Set name="maxScale">0.2</Set>
+					</OrbitOffset>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">UCJUESTUDIO_21</Set>
+					<Set name="inSpecificOrder">false</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Curve name="initialRotationRate">
+						<KeyFrame>0, 15</KeyFrame>
+						<KeyFrame>1, 5</KeyFrame>
+					</Curve>
+					<Random name="initialAngle" min="0" max="360" />
+					<Random name="finalAngle" min="0" max="360" />
+					<Set name="interpolateAngle">true</Set>
+					<Set name="initialScale">1.2, 1.2</Set>
+					<Random name="finalScale" min="0.1" max="0.3" />
+					<Set name="interpolateScale">true</Set>
+					<Random name="offset" min="-16, -24" max="16, 24" />
+					<Set name="lifeTime">1</Set>
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_23" updateStage="RenderPet">
+				<Emitter>
+					<Set name="useCharacterPos">true</Set>
+					<Set name="offset">0, -24</Set>
+					<Set name="emissionInterval">0.1</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="infParticles">true</Set>
+					<Set name="infLifeTime">true</Set>
+					<OrbitOffset>
+						<Set name="hasOrbit">true</Set>
+						<Set name="hOrbitPeriod">5000</Set>
+						<Set name="hAmplitude">18</Set>
+						<Set name="hTimeOffset">2500</Set>
+						<Set name="vOrbitPeriod">5000</Set>
+						<Set name="vAmplitude">10</Set>
+						<Set name="vTimeOffset">2500</Set>
+						<Set name="minScale">0.4</Set>
+						<Set name="maxScale">0.2</Set>
+					</OrbitOffset>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">UCJUESTUDIO_21</Set>
+					<Set name="inSpecificOrder">false</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Curve name="initialRotationRate">
+						<KeyFrame>0, 15</KeyFrame>
+						<KeyFrame>1, 5</KeyFrame>
+					</Curve>
+					<Random name="initialAngle" min="0" max="360" />
+					<Random name="finalAngle" min="0" max="360" />
+					<Set name="interpolateAngle">true</Set>
+					<Set name="initialScale">1.2, 1.2</Set>
+					<Random name="finalScale" min="0.1" max="0.3" />
+					<Set name="interpolateScale">true</Set>
+					<Random name="offset" min="-16, -24" max="16, 24" />
+					<Set name="lifeTime">1</Set>
+				</Particle>
+			</ParticleSystem>
+			<ParticleSystem name="UCJUESTUDIO_24" updateStage="RenderPet" updateState="Motion.Move">
+				<Emitter>
+					<Set name="useCharacterPos">true</Set>
+					<Set name="offset">0, -24</Set>
+					<Set name="emissionInterval">0.06</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="infParticles">true</Set>
+					<Set name="lifeTime">0.25</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">UCJUESTUDIO_21</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Set name="relativeToEmitter">false</Set>
+					<Set name="interpolateScale">true</Set>
+					<Set name="interpolateAlpha">true</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>0.6, 0.8</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Set name="initialScale">0.6, 0.6</Set>
+					<Random name="finalScale" min="0.1" max="0.2" />
+					<Random name="initialAngle" min="0" max="360" />
+					<Random name="initialRotationRate" min="-90" max="90" />
+					<Random name="offset" min="-10, -18" max="10, 18" />
+					<RandomRadial name="initialVelocity" angleRange="0,360" radiusRange="4,14" />
+					<Set name="lifeTime">0.9</Set>
+				</Particle>
+			</ParticleSystem>
+		</ParticleSystems>
+		<VariableMap>
+			<Set name="projectile_offset">0, 0</Set>
+			<Set name="projectile_angle">0</Set>
+		</VariableMap>
+		<RenderOptions>
+			<Default>
+				<Set name="DefaultRenderMannequinHandItem">true</Set>
+				<Set name="NeedRenderPet">true</Set>
+				<Set name="PetOffsetDuplication">-32,0</Set>
+				<Set name="IgnoreDefaultDamagedTileEffect">true</Set>
+				<Set name="IgnoreDefaultDestroyedTileEffect">true</Set>
+				<Set name="HideParticlesOnTransform">false</Set>
+				<Set name="PunchSoundOverride">HAND</Set>
+				<Set name="RenderBackArmInfected">true</Set>
+				<Set name="RenderBackArmBuild">true</Set>
+				<Set name="DefaultPunchSound">audio/droar.wav</Set>
+				<Set name="PlayDefaultPunchAudio">true</Set>
+				<Set name="HideAvatarOnDeath">true</Set>
+				<Set name="HideAngelOnDeath">true</Set>
+			</Default>
+		</RenderOptions>
+	</Data>
+	<RenderRules>
+		<RenderHandItem>
+			<SpriteRender name="UCJUESTUDIO_4" rotateOffset="true" offset="14,36" alignment="DOWN_CENTER" blend="PREMULTIPLIED_ALPHA" />
+		</RenderHandItem>
+		<Update>
+			<AvatarTransform class="ArmAngle" onAction="PUNCH">
+				<Set name="armName">arm2Angle</Set>
+				<Set name="armAngle">1700</Set>
+				<Set name="isAdditive">true</Set>
+				<Set name="pointTowardsPunchTarget">true</Set>
+			</AvatarTransform>
+		</Update>
+		<OnPunchUpdate>
+			<AvatarTransform class="Face">
+				<Set name="face">MAD</Set>
+			</AvatarTransform>
+		</OnPunchUpdate>
+		<RenderPet>
+			<SpriteRender name="UCJUESTUDIO_2" alignment="DOWN_CENTER" onAction="PUNCH" offset="0,10" scale="1.5, 1.5" />
+			<SpriteRender name="UCJUESTUDIO_3" alignment="DOWN_CENTER" onAction="PUNCH" offset="-95.25,10" scale="1.5, 1.5" />
+			<SpriteRender name="UCJUESTUDIO_0" alignment="DOWN_CENTER" onAction="IDLE|WALK|JUMP|JUMPSTART|FALL" offset="0,10" scale="1.5, 1.5" />
+			<SpriteRender name="UCJUESTUDIO_1" alignment="DOWN_CENTER" onAction="IDLE|WALK|JUMP|JUMPSTART|FALL" offset="-95.25,10" scale="1.5, 1.5" />
+		</RenderPet>
+	</RenderRules>
+</ItemRenderer>

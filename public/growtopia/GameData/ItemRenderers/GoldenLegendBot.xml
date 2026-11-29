@@ -1,0 +1,165 @@
+<?xml version="1.0" ?>
+<ItemRenderer>
+	<Data>
+		<Sprite name="SpriteBack" fileName="game/glb9_back.rttex" textureSize="41,47" frame="0, 0" />
+		<Sprite name="SpriteBackOverlay" fileName="game/glb9_back_overlay.rttex" textureSize="41,47" frame="0, 0" />
+		<Sprite name="SpriteLeftHand" fileName="game/glb9_parts.rttex" textureSize="32,32" frame="0,0" />
+		<Sprite name="SpriteRightHand" fileName="game/glb9_parts.rttex" textureSize="32,32" frame="1,0" />
+		<Sprite name="SpriteShoulder" fileName="game/glb9_parts.rttex" textureSize="32,32" frame="0,1" />
+
+		<Animations>
+		</Animations>
+
+		<StateMachines>
+			<StateMachine name="Facing">
+				<States>
+					<State name="Left" />
+					<State name="Right" />
+				</States>
+				<Transitions>
+					<Transition to="Left" from="Right">
+						<Condition>
+							<IsFacingLeft>true</IsFacingLeft>
+						</Condition>
+					</Transition>
+					<Transition to="Right" from="Left">
+						<Condition>
+							<IsFacingLeft>false</IsFacingLeft>
+						</Condition>
+					</Transition>
+				</Transitions>
+			</StateMachine>
+		</StateMachines>
+
+		<VariableMap>
+			<Set name="footOffset1">0</Set>
+			<Set name="footOffset2">0</Set>
+		</VariableMap>
+
+		<RenderOptions>
+			<Default>
+				<Set name="IncludeAllActions">true</Set>
+				<Set name="RenderFrontArmInfected">true</Set>
+				<Set name="RenderBackArmInfected">true</Set>
+				<Set name="RenderBackArmBuild">true</Set>
+			</Default>
+		</RenderOptions>
+	</Data>
+
+	<RenderRules>
+
+		<RenderShirt>
+			<StopIf>
+				<IsSitting>true</IsSitting>
+			</StopIf>
+
+			<SpriteRender
+				name="SpriteBackOverlay"
+				blend="PREMULTIPLIED_ALPHA"
+				alignmentLeft="UPPER_LEFT"
+				alignmentRight="UPPER_RIGHT"
+				drawShadow="false"
+				offset="10,-36" />
+		</RenderShirt>
+
+		<RenderInFront>
+			<StopIf>
+				<IsSitting>true</IsSitting>
+			</StopIf>
+
+			<SpriteRender
+				name="SpriteShoulder"
+				blend="PREMULTIPLIED_ALPHA"
+				alignmentLeft="UPPER_LEFT"
+				alignmentRight="UPPER_RIGHT"
+				drawShadow="false"
+				offset="2,-38"
+				useFixedRotation="true"
+				fixedRotation="0" />
+		</RenderInFront>
+
+		<RenderBackpack>
+			<StopIf>
+				<IsSitting>true</IsSitting>
+			</StopIf>
+
+			<Translate>-11,26,0</Translate>
+
+			<SpriteRender
+				name="SpriteBack"
+				blend="PREMULTIPLIED_ALPHA"
+				alignmentLeft="UPPER_LEFT"
+				alignmentRight="UPPER_RIGHT"
+				drawShadow="true"
+				offset="21,-62" />
+
+			<SpriteRender
+				name="SpriteShoulder"
+				blend="PREMULTIPLIED_ALPHA"
+				alignmentLeft="UPPER_LEFT"
+				alignmentRight="UPPER_RIGHT"
+				drawShadow="true"
+				offset="36,-64"
+				useFixedRotation="true"
+				fixedRotation="0" />
+		</RenderBackpack>
+
+		<RenderHandItem>
+			<StopIf>
+				<IsSitting>true</IsSitting>
+			</StopIf>
+
+			
+			<Group onState="Facing.Left">
+				<SpriteRender
+					name="SpriteLeftHand"
+					blend="PREMULTIPLIED_ALPHA"
+					alignmentRight="UPPER_LEFT"
+					alignmentLeft="UPPER_RIGHT"
+					drawShadow="true"
+					offset="-24,-5"
+					rotationPoint="-15,6" />
+			</Group>
+
+			<Group onState="Facing.Right">
+				<SpriteRender
+					name="SpriteLeftHand"
+					blend="PREMULTIPLIED_ALPHA"
+					alignmentRight="UPPER_LEFT"
+					alignmentLeft="UPPER_RIGHT"
+					drawShadow="true"
+					offset="-24,-5"
+					rotationPoint="15,6" />
+			</Group>
+		</RenderHandItem>
+
+		<RenderBackHandItem>
+			<StopIf>
+				<IsSitting>true</IsSitting>
+			</StopIf>
+
+			<Group onState="Facing.Left">
+				<SpriteRender
+					name="SpriteRightHand"
+					blend="PREMULTIPLIED_ALPHA"
+					alignmentRight="UPPER_LEFT"
+					alignmentLeft="UPPER_RIGHT"
+					drawShadow="true"
+					offset="-15,-10"
+					rotationPoint="-19,12" />
+			</Group>
+
+			<Group onState="Facing.Right">
+				<SpriteRender
+					name="SpriteRightHand"
+					blend="PREMULTIPLIED_ALPHA"
+					alignmentRight="UPPER_LEFT"
+					alignmentLeft="UPPER_RIGHT"
+					drawShadow="true"
+					offset="-15,-10"
+					rotationPoint="19,12" />
+			</Group>
+		</RenderBackHandItem>
+
+	</RenderRules>
+</ItemRenderer>

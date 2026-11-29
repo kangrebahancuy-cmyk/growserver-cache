@@ -1,0 +1,123 @@
+<ItemRenderer>
+  <Data>
+    <Sprite name="RAPS" fileName="game/UGCSpritesheet85v0.rttex" textureSize="64"/>
+    <Sprite name="MAYO_WM" fileName="game/UGCSpritesheet85v1.rttex" textureSize="32"/>
+    <Sprite name="MAYO_LOVE" fileName="game/UGCSpritesheet85v1.rttex" textureSize="32" frame="3,0"/>
+    <StateMachines>
+      <StateMachine name="RAPS">
+        <States>
+          <State name="IDLE"/>
+          <State name="WALK"/>
+          <State name="JUMP"/>
+          <State name="FALL"/>
+        </States>
+        <Transitions>
+          <Transition to="IDLE" from="WALK|JUMP|FALL">
+            <Condition>
+              <IsAction>IDLE</IsAction>
+            </Condition>
+          </Transition>
+          <Transition to="WALK" from="IDLE|JUMP|FALL">
+            <Condition>
+              <IsAction>WALK</IsAction>
+            </Condition>
+          </Transition>
+          <Transition to="JUMP" from="IDLE|WALK|FALL">
+            <Condition>
+              <IsAction>JUMP</IsAction>
+            </Condition>
+          </Transition>
+          <Transition to="FALL" from="IDLE|WALK|JUMP">
+            <Condition>
+              <IsAction>FALL</IsAction>
+            </Condition>
+          </Transition>
+        </Transitions>
+      </StateMachine>
+    </StateMachines>
+    <Animations>
+      <SpriteAnimation name="A" sprite="RAPS" animTime="400" playOnState="RAPS.IDLE|RAPS.WALK">
+        <Frame>3,0</Frame>
+      </SpriteAnimation>
+      <SpriteAnimation name="B" sprite="RAPS" isLoop="false" animTime="200" playOnState="RAPS.JUMP">
+        <Frame>2,0</Frame>
+        <Frame>1,0</Frame>
+        <Frame>0,0</Frame>
+      </SpriteAnimation>
+      <SpriteAnimation name="C" sprite="RAPS" isLoop="true" animTime="300" playOnState="RAPS.FALL">
+        <Frame>0,0</Frame>
+        <Frame>1,0</Frame>
+        <Frame>2,0</Frame>
+        <Frame>3,0</Frame>
+      </SpriteAnimation>
+      <SpriteAnimation name="D" sprite="MAYO_WM" animTime="400" isLoop="true">
+        <Frame>1,0</Frame>
+        <Frame>2,0</Frame>
+      </SpriteAnimation>
+    </Animations>
+   <ParticleSystems>
+			<ParticleSystem name="A" updateStage="AddClothingParticles">
+			<Emitter>
+				<Random name="offset" min="-10,-35" max="10,-35"/>
+				<Random name="emissionInterval" min="0.5" max="0.6"/>
+				<Set name="infParticles">true</Set>
+				<Set name="infLifeTime">true</Set>
+				<Set name="particlesPerEmission">3</Set>
+			</Emitter>
+			<Particle>
+				<Set name="sprite">MAYO_LOVE</Set>
+				<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+				<Set name="isBackgroundParticle">false</Set>
+				<Set name="initalRGB">1, 1, 1</Set>
+				<Set name="initialAlpha">1</Set>
+				<Set name="finalAlpha">0</Set>
+				<Set name="interpolateAlpha">true</Set>
+				<Set name="interpolateScale">true</Set>
+				<Set name="initialScale">0.4,0.4</Set>
+				<Set name="finalScale">0.2,0.2</Set>
+				<Set name="lifeTime">3</Set>
+				<Random name="initialVelocity" min="-10, 20" max="10, 30"/>
+				<Random name="initialAngle" min="0" max="271"/>
+				<Select name="initialRotationRate" input="randomNumber">
+                        <Item>90</Item>
+                        <Item>-360</Item>
+                    </Select>
+			</Particle>
+		</ParticleSystem>
+		<ParticleSystem name="B" updateStage="AddClothingParticles">
+			<Emitter>
+				<Random name="offset" min="25,-35" max="-25,-35"/>
+				<Random name="emissionInterval" min="0.5" max="0.6"/>
+				<Set name="infParticles">true</Set>
+				<Set name="infLifeTime">true</Set>
+				<Set name="particlesPerEmission">1</Set>
+			</Emitter>
+			<Particle>
+				<Set name="sprite">MAYO_WM</Set>
+				<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+				<Set name="isBackgroundParticle">false</Set>
+				<Set name="initalRGB">1, 1, 1</Set>
+				<Set name="initialAlpha">1</Set>
+				<Set name="finalAlpha">0</Set>
+				<Set name="interpolateAlpha">true</Set>
+				<Set name="interpolateScale">true</Set>
+				<Set name="initialScale">0.4,0.4</Set>
+				<Set name="finalScale">0.1,0.1</Set>
+				<Set name="lifeTime">3</Set>
+				<Random name="initialVelocity" min="-15, 20" max="15, 30"/>
+				<Random name="initialAngle" min="0" max="271"/>
+				<Select name="initialRotationRate" input="randomNumber">
+                        <Item>90</Item>
+                        <Item>-360</Item>
+                    </Select>
+			</Particle>
+		</ParticleSystem>
+  </ParticleSystems>
+  </Data>
+  <RenderRules>
+    <RenderBehind>
+      <SpriteRender name="RAPS" offset="-7, 8" alignmentLeft="LEFT_CENTER" alignmentRight="RIGHT_CENTER" blend="PREMULTIPLIED_ALPHA"/>
+      <SpriteRender name="RAPS" offset="7, 8" flip="1,0" alignmentLeft="RIGHT_CENTER" alignmentRight="LEFT_CENTER" blend="PREMULTIPLIED_ALPHA"/>
+    </RenderBehind> <!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO--><!--RAPSDEMAYO-->
+  </RenderRules>
+</ItemRenderer>

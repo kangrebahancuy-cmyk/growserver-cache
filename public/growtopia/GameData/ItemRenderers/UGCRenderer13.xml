@@ -1,0 +1,1047 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ItemRenderer>
+	<Data>
+		<Sprite name="gogeta_sprite" fileName="game/UGCSpritesheet13v0.rttex" textureSize="128"/>
+		<Sprite name="gogeta_sprite_2" fileName="game/UGCSpritesheet13v1.rttex" textureSize="128"/>
+		<Sprite name="gogeta_sprite_3" fileName="game/UGCSpritesheet13v2.rttex" textureSize="256"/>
+		<Sprite name="gogeta_respawn" fileName="game/UGCSpritesheet13v0.rttex" textureSize="128"/>
+
+		<Sprite name="gogeta_bubble_ssj" fileName="game/UGCSpritesheet13v3.rttex" textureSize="64" frame="1,0"/>
+		<Sprite name="gogeta_tilehit_ssj" fileName="game/UGCSpritesheet13v3.rttex" textureSize="64"/>
+		<Sprite name="gogeta_bubble_ssjb" fileName="game/UGCSpritesheet13v3.rttex" textureSize="64" frame="0,0"/>
+		<Sprite name="gogeta_tilehit_ssjb" fileName="game/UGCSpritesheet13v2.rttex" textureSize="256"/>
+
+		<StateMachines>
+			<StateMachine name="Motion">
+				<States>
+					<State name="TransformGate"/>
+					<State name="Transform"/>
+					<State name="Idle"/>
+					<State name="IdleLoop"/>
+					<State name="MoveRight"/>
+					<State name="MoveLeft"/>
+					<State name="Jump"/>
+					<State name="Fall"/>
+					<State name="Punch"/>
+					<State name="Sleep"/>
+					<State name="SleepLoop"/>
+					<State name="Dance"/>
+					<State name="Respawn"/>
+					<State name="PostRespawn"/>
+					<State name="SSJTransform"/>
+					<State name="SSJIdleGate"/>
+					<State name="SSJIdleIntro"/>
+					<State name="SSJIdleLoop"/>
+					<State name="SSJSleep"/>
+					<State name="SSJSleepLoop"/>
+					<State name="SSJMoveRight"/>
+					<State name="SSJMoveLeft"/>
+					<State name="SSJJump"/>
+					<State name="SSJFall"/>
+					<State name="SSJPunch"/>
+					<State name="SSJDance"/>
+					<State name="SSJBTransform"/>
+					<State name="SSJBIdleLoop"/>
+					<State name="SSJBPunch"/>
+					<State name="SSJBMoveRight"/>
+					<State name="SSJBMoveLeft"/>
+					<State name="SSJBJump"/>
+					<State name="SSJBFall"/>
+					<State name="SSJBSleep"/>
+					<State name="SSJBSleepLoop"/>
+					<State name="SSJBDance"/>
+					<State name="SSJBDanceLoop"/>
+				</States>
+
+				<Transitions>
+					<Transition to="Respawn" from="TransformGate|Transform|Idle|IdleLoop|MoveRight|MoveLeft|Jump|Fall|Punch|Sleep|SleepLoop|Dance|SSJTransform|SSJIdleGate|SSJIdleIntro|SSJIdleLoop|SSJMoveRight|SSJMoveLeft|SSJJump|SSJFall|SSJPunch|SSJSleep|SSJSleepLoop|SSJDance|SSJBTransform|SSJBIdleLoop|SSJBPunch|SSJBMoveRight|SSJBMoveLeft|SSJBJump|SSJBFall|SSJBSleep|SSJBSleepLoop|SSJBDance|SSJBDanceLoop">
+						<Condition>
+							<IsAction>DIE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Transform" from="TransformGate">
+						<Condition>
+							<IsAnimationFinished>gogeta_TransformGate_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="Idle" from="Transform">
+						<Condition>
+							<IsAnimationFinished>gogeta_Transform_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="IdleLoop" from="Idle">
+						<Condition>
+							<IsAnimationFinished>gogeta_Idle_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SleepLoop" from="Sleep">
+						<Condition>
+							<IsAnimationFinished>gogeta_Sleep_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJTransform" from="Idle|IdleLoop|MoveRight|MoveLeft|Jump|Fall|Punch|Sleep|SleepLoop">
+						<Condition>
+							<IsAction>FURIOUS</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Punch" from="Idle|IdleLoop|MoveRight|MoveLeft|Jump|Fall|Sleep|SleepLoop">
+						<Condition>
+							<IsAction>PUNCH</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Sleep" from="Idle|IdleLoop|MoveRight|MoveLeft|Jump|Fall|Punch">
+						<Condition>
+							<IsAction>SLEEP</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Dance" from="Idle|IdleLoop|MoveRight|MoveLeft|Jump|Fall|Punch|Sleep|SleepLoop">
+						<Condition>
+							<IsAction>DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Idle" from="Dance">
+						<Condition>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Jump" from="Idle|IdleLoop|MoveRight|MoveLeft|Fall|Punch|Sleep|SleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">false</IsVariableBool>
+							<IsVariableFloat name="speed.y" operator="Less">-0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Fall" from="Idle|IdleLoop|MoveRight|MoveLeft|Jump|Punch|Sleep|SleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">false</IsVariableBool>
+							<IsVariableFloat name="speed.y" operator="Greater">0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="MoveRight" from="Idle|IdleLoop|Jump|Fall|Punch|Sleep|SleepLoop|MoveLeft">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+							<IsFacingLeft>false</IsFacingLeft>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="MoveLeft" from="Idle|IdleLoop|Jump|Fall|Punch|Sleep|SleepLoop|MoveRight">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+							<IsFacingLeft>true</IsFacingLeft>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="Idle" from="MoveRight|MoveLeft|Jump|Fall|Punch|Sleep|SleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Less" abs="true">0.1</IsVariableFloat>
+							<IsVariableBool name="isAttacking">false</IsVariableBool>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="PostRespawn" from="Respawn">
+						<Condition>
+							<IsAnimationFinished>gogeta_Respawn_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="TransformGate" from="PostRespawn">
+						<Condition>
+							<IsAction operatorType="NotEqual">DIE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJIdleGate" from="SSJTransform">
+						<Condition>
+							<IsAnimationFinished>gogeta_SSJTransform_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJIdleIntro" from="SSJIdleGate">
+						<Condition>
+							<IsAnimationFinished>gogeta_SSJIdleGate_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJIdleLoop" from="SSJIdleIntro">
+						<Condition>
+							<IsAnimationFinished>gogeta_SSJIdleIntro_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJSleep" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop">
+						<Condition>
+							<IsAction>SLEEP</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJSleepLoop" from="SSJSleep">
+						<Condition>
+							<IsAnimationFinished>gogeta_SSJSleep_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJIdleLoop" from="SSJSleep|SSJSleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Less" abs="true">0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJDance" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop|SSJMoveRight|SSJMoveLeft|SSJJump|SSJFall|SSJPunch|SSJSleep|SSJSleepLoop">
+						<Condition>
+							<IsAction>DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJIdleLoop" from="SSJDance">
+						<Condition>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJJump" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop|SSJMoveRight|SSJMoveLeft|SSJFall|SSJPunch|SSJSleep|SSJSleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">false</IsVariableBool>
+							<IsVariableFloat name="speed.y" operator="Less">-0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJFall" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop|SSJMoveRight|SSJMoveLeft|SSJJump|SSJPunch|SSJSleep|SSJSleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">false</IsVariableBool>
+							<IsVariableFloat name="speed.y" operator="Greater">0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJMoveRight" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop|SSJJump|SSJFall|SSJPunch|SSJSleep|SSJSleepLoop|SSJMoveLeft">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+							<IsFacingLeft>false</IsFacingLeft>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJMoveLeft" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop|SSJJump|SSJFall|SSJPunch|SSJSleep|SSJSleepLoop|SSJMoveRight">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+							<IsFacingLeft>true</IsFacingLeft>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJIdleLoop" from="SSJMoveRight|SSJMoveLeft|SSJJump|SSJFall|SSJPunch|SSJSleep|SSJSleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Less" abs="true">0.1</IsVariableFloat>
+							<IsVariableBool name="isAttacking">false</IsVariableBool>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJPunch" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop|SSJMoveRight|SSJMoveLeft|SSJJump|SSJFall|SSJSleep|SSJSleepLoop">
+						<Condition>
+							<IsAction>PUNCH</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBTransform" from="SSJIdleGate|SSJIdleIntro|SSJIdleLoop">
+						<Condition>
+							<IsAction>FURIOUS</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBIdleLoop" from="SSJBTransform">
+						<Condition>
+							<IsAnimationFinished>gogeta_SSJBTransform_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBPunch" from="SSJBIdleLoop|SSJBMoveRight|SSJBMoveLeft|SSJBJump|SSJBFall|SSJBSleep|SSJBSleepLoop">
+						<Condition>
+							<IsAction>PUNCH</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBSleep" from="SSJBIdleLoop|SSJBMoveRight|SSJBMoveLeft|SSJBJump|SSJBFall|SSJBPunch">
+						<Condition>
+							<IsAction>SLEEP</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBSleepLoop" from="SSJBSleep">
+						<Condition>
+							<IsAnimationFinished>gogeta_SSJBSleep_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBDance" from="SSJBIdleLoop|SSJBMoveRight|SSJBMoveLeft|SSJBJump|SSJBFall|SSJBPunch|SSJBSleep|SSJBSleepLoop">
+						<Condition>
+							<IsAction>DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBDanceLoop" from="SSJBDance">
+						<Condition>
+							<IsAnimationFinished>gogeta_SSJBDance_Animation</IsAnimationFinished>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBDance" from="SSJBDanceLoop">
+						<Condition type="and">
+							<IsAnimationFinished>gogeta_SSJBDanceLoop_Animation</IsAnimationFinished>
+							<IsAction>DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBIdleLoop" from="SSJBDanceLoop">
+						<Condition type="and">
+							<IsAnimationFinished>gogeta_SSJBDanceLoop_Animation</IsAnimationFinished>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBJump" from="SSJBIdleLoop|SSJBMoveRight|SSJBMoveLeft|SSJBFall|SSJBPunch|SSJBSleep|SSJBSleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">false</IsVariableBool>
+							<IsVariableFloat name="speed.y" operator="Less">-0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBFall" from="SSJBIdleLoop|SSJBMoveRight|SSJBMoveLeft|SSJBJump|SSJBPunch|SSJBSleep|SSJBSleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">false</IsVariableBool>
+							<IsVariableFloat name="speed.y" operator="Greater">0.1</IsVariableFloat>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBMoveRight" from="SSJBIdleLoop|SSJBJump|SSJBFall|SSJBPunch|SSJBSleep|SSJBSleepLoop|SSJBMoveLeft">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+							<IsFacingLeft>false</IsFacingLeft>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBMoveLeft" from="SSJBIdleLoop|SSJBJump|SSJBFall|SSJBPunch|SSJBSleep|SSJBSleepLoop|SSJBMoveRight">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Greater" abs="true">0.1</IsVariableFloat>
+							<IsFacingLeft>true</IsFacingLeft>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+
+					<Transition to="SSJBIdleLoop" from="SSJBMoveRight|SSJBMoveLeft|SSJBJump|SSJBFall|SSJBPunch|SSJBSleep|SSJBSleepLoop">
+						<Condition type="and">
+							<IsVariableBool name="onGround">true</IsVariableBool>
+							<IsVariableFloat name="speed.length" operator="Less" abs="true">0.1</IsVariableFloat>
+							<IsVariableBool name="isAttacking">false</IsVariableBool>
+							<IsAction operatorType="NotEqual">PUNCH</IsAction>
+							<IsAction operatorType="NotEqual">SLEEP</IsAction>
+							<IsAction operatorType="NotEqual">FURIOUS</IsAction>
+							<IsAction operatorType="NotEqual">DANCE</IsAction>
+						</Condition>
+					</Transition>
+				</Transitions>
+			</StateMachine>
+
+			<StateMachine name="Facing">
+				<States>
+					<State name="Right"/>
+					<State name="Left"/>
+				</States>
+				<Transitions>
+					<Transition to="Left" from="Right">
+						<Condition><IsFacingLeft>true</IsFacingLeft></Condition>
+					</Transition>
+					<Transition to="Right" from="Left">
+						<Condition><IsFacingLeft>false</IsFacingLeft></Condition>
+					</Transition>
+				</Transitions>
+			</StateMachine>
+		</StateMachines>
+
+		<Animations>
+			<SpriteAnimation name="gogeta_TransformGate_Animation" playOnState="Motion.TransformGate" sprite="gogeta_sprite" animTime="50" isLoop="false">
+				<Frame>0,0</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Transform_Animation" playOnState="Motion.Transform" sprite="gogeta_sprite" animTime="8000" isLoop="false">
+				<Frame>0,0</Frame>
+				<Frame>1,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>4,0</Frame>
+				<Frame>5,0</Frame>
+				<Frame>6,0</Frame>
+				<Frame>7,0</Frame>
+				<Frame>8,0</Frame>
+				<Frame>9,0</Frame>
+				<Frame>10,0</Frame>
+				<Frame>11,0</Frame>
+				<Frame>12,0</Frame>
+				<Frame>13,0</Frame>
+				<Frame>12,0</Frame>
+				<Frame>13,0</Frame>
+				<Frame>12,0</Frame>
+				<Frame>13,0</Frame>
+				<Frame>14,0</Frame>
+				<Frame>15,0</Frame>
+				<Frame>0,1</Frame>
+				<Frame>1,1</Frame>
+				<Frame>2,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>3,1</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Idle_Animation" playOnState="Motion.Idle" sprite="gogeta_sprite" animTime="400" isLoop="false">
+				<Frame>4,1</Frame>
+				<Frame>5,1</Frame>
+				<Frame>6,1</Frame>
+				<Frame>7,1</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Idle_Loop_Animation" playOnState="Motion.IdleLoop" sprite="gogeta_sprite" animTime="800" isLoop="true">
+				<Frame>7,1</Frame>
+				<Frame>8,1</Frame>
+				<Frame>9,1</Frame>
+				<Frame>10,1</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Move_Right_Animation" playOnState="Motion.MoveRight" sprite="gogeta_sprite" animTime="400" isLoop="false">
+				<Frame>14,3</Frame>
+				<Frame>15,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Move_Left_Animation" playOnState="Motion.MoveLeft" sprite="gogeta_sprite" animTime="400" isLoop="false">
+				<Frame>12,3</Frame>
+				<Frame>13,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Jump_Animation" playOnState="Motion.Jump" sprite="gogeta_sprite" animTime="200" isLoop="false">
+				<Frame>7,3</Frame>
+				<Frame>8,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Fall_Animation" playOnState="Motion.Fall" sprite="gogeta_sprite" animTime="300" isLoop="false">
+				<Frame>9,3</Frame>
+				<Frame>10,3</Frame>
+				<Frame>11,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Respawn_Animation" playOnState="Motion.Respawn" sprite="gogeta_respawn" animTime="3500" isLoop="false">
+				<Frame>4,1</Frame>
+				<Frame>12,1</Frame>
+				<Frame>13,1</Frame>
+				<Frame>14,1</Frame>
+				<Frame>15,1</Frame>
+				<Frame>15,1</Frame>
+				<Frame>15,1</Frame>
+				<Frame>15,1</Frame>
+				<Frame>15,1</Frame>
+				<Frame>15,1</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_PostRespawn_Animation" playOnState="Motion.PostRespawn" sprite="gogeta_respawn" animTime="1000" isLoop="true">
+				<Frame>15,1</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Punch_Animation" playOnState="Motion.Punch" sprite="gogeta_sprite" animTime="1000" isLoop="true">
+				<Frame>5,2</Frame>
+				<Frame>6,2</Frame>
+				<Frame>7,2</Frame>
+				<Frame>8,2</Frame>
+				<Frame>9,2</Frame>
+				<Frame>10,2</Frame>
+				<Frame>11,2</Frame>
+				<Frame>12,2</Frame>
+				<Frame>13,2</Frame>
+				<Frame>14,2</Frame>
+				<Frame>15,2</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Sleep_Animation" playOnState="Motion.Sleep" sprite="gogeta_sprite" animTime="400" isLoop="false">
+				<Frame>0,2</Frame>
+				<Frame>1,2</Frame>
+				<Frame>2,2</Frame>
+				<Frame>3,2</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Sleep_Loop_Animation" playOnState="Motion.SleepLoop" sprite="gogeta_sprite" animTime="600" isLoop="true">
+				<Frame>2,2</Frame>
+				<Frame>3,2</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_Dance_Animation" playOnState="Motion.Dance" sprite="gogeta_sprite" animTime="750" isLoop="true">
+				<Frame>0,5</Frame>
+				<Frame>1,5</Frame>
+				<Frame>2,5</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJTransform_Animation" playOnState="Motion.SSJTransform" sprite="gogeta_sprite" animTime="3600" isLoop="false">
+				<Frame>0,2</Frame>
+				<Frame>1,2</Frame>
+				<Frame>2,2</Frame>
+				<Frame>3,2</Frame>
+				<Frame>0,3</Frame>
+				<Frame>1,3</Frame>
+				<Frame>2,3</Frame>
+				<Frame>3,3</Frame>
+				<Frame>4,3</Frame>
+				<Frame>5,3</Frame>
+				<Frame>4,3</Frame>
+				<Frame>5,3</Frame>
+				<Frame>4,3</Frame>
+				<Frame>5,3</Frame>
+				<Frame>4,3</Frame>
+				<Frame>5,3</Frame>
+				<Frame>4,3</Frame>
+				<Frame>5,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJIdleGate_Animation" playOnState="Motion.SSJIdleGate" sprite="gogeta_sprite_2" animTime="1000" isLoop="false">
+				<Frame>0,0</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJIdleIntro_Animation" playOnState="Motion.SSJIdleIntro" sprite="gogeta_sprite_2" animTime="1000" isLoop="false">
+				<Frame>1,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>4,0</Frame>
+				<Frame>5,0</Frame>
+				<Frame>6,0</Frame>
+				<Frame>7,0</Frame>
+				<Frame>8,0</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJIdleLoop_Animation" playOnState="Motion.SSJIdleLoop" sprite="gogeta_sprite_2" animTime="1500" isLoop="true">
+				<Frame>0,0</Frame>
+				<Frame>1,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>4,0</Frame>
+				<Frame>5,0</Frame>
+				<Frame>6,0</Frame>
+				<Frame>7,0</Frame>
+				<Frame>8,0</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJSleep_Animation" playOnState="Motion.SSJSleep" sprite="gogeta_sprite" animTime="400" isLoop="false">
+				<Frame>0,4</Frame>
+				<Frame>1,4</Frame>
+				<Frame>2,4</Frame>
+				<Frame>3,4</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJSleepLoop_Animation" playOnState="Motion.SSJSleepLoop" sprite="gogeta_sprite" animTime="400" isLoop="true">
+				<Frame>2,4</Frame>
+				<Frame>3,4</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJMoveRight_Animation" playOnState="Motion.SSJMoveRight" sprite="gogeta_sprite" animTime="400" isLoop="false">
+				<Frame>7,4</Frame>
+				<Frame>8,4</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJMoveLeft_Animation" playOnState="Motion.SSJMoveLeft" sprite="gogeta_sprite" animTime="400" isLoop="false">
+				<Frame>5,4</Frame>
+				<Frame>6,4</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJJump_Animation" playOnState="Motion.SSJJump" sprite="gogeta_sprite" animTime="200" isLoop="false">
+				<Frame>9,4</Frame>
+				<Frame>10,4</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJFall_Animation" playOnState="Motion.SSJFall" sprite="gogeta_sprite" animTime="300" isLoop="false">
+				<Frame>11,4</Frame>
+				<Frame>12,4</Frame>
+				<Frame>13,4</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJPunch_Animation" playOnState="Motion.SSJPunch" sprite="gogeta_sprite_2" animTime="400" isLoop="true">
+				<Frame>10,0</Frame>
+				<Frame>11,0</Frame>
+				<Frame>12,0</Frame>
+				<Frame>13,0</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJDance_Animation" playOnState="Motion.SSJDance" sprite="gogeta_sprite" animTime="1800" isLoop="true">
+				<Frame>4,5</Frame>
+				<Frame>5,5</Frame>
+				<Frame>6,5</Frame>
+				<Frame>7,5</Frame>
+				<Frame>8,5</Frame>
+				<Frame>9,5</Frame>
+				<Frame>10,5</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBTransform_Animation" playOnState="Motion.SSJBTransform" sprite="gogeta_sprite_2" animTime="5000" isLoop="false">
+				<Frame>0,1</Frame>
+				<Frame>1,1</Frame>
+				<Frame>2,1</Frame>
+				<Frame>3,1</Frame>
+				<Frame>4,1</Frame>
+				<Frame>5,1</Frame>
+				<Frame>6,1</Frame>
+				<Frame>7,1</Frame>
+				<Frame>8,1</Frame>
+				<Frame>6,1</Frame>
+				<Frame>7,1</Frame>
+				<Frame>8,1</Frame>
+				<Frame>6,1</Frame>
+				<Frame>7,1</Frame>
+				<Frame>8,1</Frame>
+				<Frame>6,1</Frame>
+				<Frame>7,1</Frame>
+				<Frame>8,1</Frame>
+				<Frame>9,1</Frame>
+				<Frame>10,1</Frame>
+				<Frame>11,1</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBIdleLoop_Animation" playOnState="Motion.SSJBIdleLoop" sprite="gogeta_sprite_2" animTime="1200" isLoop="true">
+				<Frame>0,2</Frame>
+				<Frame>1,2</Frame>
+				<Frame>2,2</Frame>
+				<Frame>3,2</Frame>
+				<Frame>4,2</Frame>
+				<Frame>5,2</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBJump_Animation" playOnState="Motion.SSJBJump" sprite="gogeta_sprite_2" animTime="200" isLoop="false">
+				<Frame>0,3</Frame>
+				<Frame>1,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBFall_Animation" playOnState="Motion.SSJBFall" sprite="gogeta_sprite_2" animTime="300" isLoop="false">
+				<Frame>2,3</Frame>
+				<Frame>3,3</Frame>
+				<Frame>4,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBPunch_Animation" playOnState="Motion.SSJBPunch" sprite="gogeta_sprite_2" animTime="400" isLoop="true">
+				<Frame>11,3</Frame>
+				<Frame>12,3</Frame>
+				<Frame>13,3</Frame>
+				<Frame>14,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="a_hit_particle_ssj" sprite="gogeta_tilehit_ssj" animTime="700" isLoop="false">
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>4,0</Frame>
+				<Frame>5,0</Frame>
+				<Frame>6,0</Frame>
+				<Frame>7,0</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="a_hit_particle_ssjb" sprite="gogeta_tilehit_ssjb" animTime="2100" isLoop="false">
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+				<Frame>2,0</Frame>
+				<Frame>3,0</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBMoveLeft_Animation" playOnState="Motion.SSJBMoveLeft" sprite="gogeta_sprite_2" animTime="400" isLoop="false">
+				<Frame>6,3</Frame>
+				<Frame>7,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBMoveRight_Animation" playOnState="Motion.SSJBMoveRight" sprite="gogeta_sprite_2" animTime="400" isLoop="false">
+				<Frame>8,3</Frame>
+				<Frame>9,3</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBSleep_Animation" playOnState="Motion.SSJBSleep" sprite="gogeta_sprite_2" animTime="400" isLoop="false">
+				<Frame>7,2</Frame>
+				<Frame>8,2</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBSleepLoop_Animation" playOnState="Motion.SSJBSleepLoop" sprite="gogeta_sprite_2" animTime="400" isLoop="true">
+				<Frame>9,2</Frame>
+				<Frame>10,2</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBDance_Animation" playOnState="Motion.SSJBDance" sprite="gogeta_sprite_2" animTime="4000" isLoop="false">
+				<Frame>0,4</Frame>
+				<Frame>1,4</Frame>
+				<Frame>2,4</Frame>
+				<Frame>3,4</Frame>
+				<Frame>4,4</Frame>
+				<Frame>5,4</Frame>
+				<Frame>6,4</Frame>
+				<Frame>7,4</Frame>
+				<Frame>8,4</Frame>
+				<Frame>9,4</Frame>
+				<Frame>10,4</Frame>
+				<Frame>11,4</Frame>
+				<Frame>12,4</Frame>
+				<Frame>13,4</Frame>
+				<Frame>14,4</Frame>
+				<Frame>15,4</Frame>
+				<Frame>0,5</Frame>
+				<Frame>1,5</Frame>
+				<Frame>2,5</Frame>
+				<Frame>3,5</Frame>
+				<Frame>4,5</Frame>
+				<Frame>5,5</Frame>
+				<Frame>6,5</Frame>
+			</SpriteAnimation>
+
+			<SpriteAnimation name="gogeta_SSJBDanceLoop_Animation" playOnState="Motion.SSJBDanceLoop" sprite="gogeta_sprite_3" animTime="1800" isLoop="false">
+				<Frame>0,0</Frame>
+				<Frame>1,0</Frame>
+				<Frame>0,0</Frame>
+				<Frame>1,0</Frame>
+				<Frame>0,0</Frame>
+				<Frame>1,0</Frame>
+			</SpriteAnimation>
+		</Animations>
+
+		<ParticleSystems>
+			<ParticleSystem name="DeathParticle">
+				<Emitter>
+					<Set name="lifeTime">2</Set>
+					<Set name="emissionInterval">0</Set>
+					<Set name="infParticles">false</Set>
+					<Set name="particlesPerEmission">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">gogeta_respawn</Set>
+					<Set name="offset">0,-75</Set>
+					<Set name="renderAlignment">CENTER</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>1, 1</KeyFrame>
+					</Curve>
+					<Curve name="initialScale">
+						<KeyFrame>0, 1.5,1.5</KeyFrame>
+						<KeyFrame>1, 1.5,1.5</KeyFrame>
+					</Curve>
+					<Set name="lifeTime">2</Set>
+				</Particle>
+			</ParticleSystem>
+
+
+			<ParticleSystem name="ps_tileHit_base" updateStage="OnDamagedTile" updateState="Motion.Punch">
+				<Emitter>
+					<Set name="offset">0,0</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="particlesToEmit">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">gogeta_tilehit_ssj</Set>
+					<Set name="renderAlignment">CENTER</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Curve name="initialScale">
+						<KeyFrame>0, 0.45, 0.45</KeyFrame>
+						<KeyFrame>1, 1.1, 1.1</KeyFrame>
+					</Curve>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>0.7, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Set name="lifeTime">0.7</Set>
+				</Particle>
+			</ParticleSystem>
+
+			<ParticleSystem name="ps_bubble_ssj" updateStage="OnPunchStart" updateState="Motion.SSJPunch">
+				<Emitter>
+					<Set name="offset">45,-10040</Set>
+					<Set name="offsetFacing">true</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="particlesToEmit">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">gogeta_bubble_ssj</Set>
+					<Set name="rotateWithVelocity">true</Set>
+					<Set name="renderAlignment">CENTER</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Set name="initialScale">0.1,0.1</Set>
+					<Random name="finalScale" min="2" max="2"/>
+					<Set name="interpolateScale">true</Set>
+					<Set name="lifeTime">0.45</Set>
+					<VectorTo name="initialVelocity" source="targetPos" duration="lifeTime" x="1"/>
+					<OnFinish>
+						<ParticleSystemName>ps_bubbleExplosion_ssj</ParticleSystemName>
+					</OnFinish>
+				</Particle>
+			</ParticleSystem>
+
+			<ParticleSystem name="ps_bubbleExplosion_ssj">
+				<Emitter>
+					<Set name="offset">0,0</Set>
+					<Set name="particlesPerEmission">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">gogeta_tilehit_ssj</Set>
+					<Set name="renderAlignment">CENTER</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Curve name="initialScale">
+						<KeyFrame>0, 1.2, 1.2</KeyFrame>
+						<KeyFrame>1, 3.6, 3.6</KeyFrame>
+					</Curve>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>0.65, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Set name="lifeTime">0.7</Set>
+				</Particle>
+			</ParticleSystem>
+
+			<ParticleSystem name="ps_bubble_ssjb" updateStage="OnPunchStart" updateState="Motion.SSJBPunch">
+				<Emitter>
+					<Set name="offset">45,-10040</Set>
+					<Set name="offsetFacing">true</Set>
+					<Set name="particlesPerEmission">1</Set>
+					<Set name="particlesToEmit">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">gogeta_bubble_ssjb</Set>
+					<Set name="rotateWithVelocity">true</Set>
+					<Set name="renderAlignment">CENTER</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Set name="initialScale">0.1,0.1</Set>
+					<Random name="finalScale" min="2" max="2"/>
+					<Set name="interpolateScale">true</Set>
+					<Set name="lifeTime">0.45</Set>
+					<VectorTo name="initialVelocity" source="targetPos" duration="lifeTime" x="1"/>
+					<OnFinish>
+						<ParticleSystemName>ps_bubbleExplosion_ssjb</ParticleSystemName>
+					</OnFinish>
+				</Particle>
+			</ParticleSystem>
+
+			<ParticleSystem name="ps_bubbleExplosion_ssjb">
+				<Emitter>
+					<Set name="offset">0,0</Set>
+					<Set name="particlesPerEmission">1</Set>
+				</Emitter>
+				<Particle>
+					<Set name="sprite">gogeta_tilehit_ssjb</Set>
+					<Set name="renderAlignment">CENTER</Set>
+					<Set name="blendingMode">PREMULTIPLIED_ALPHA</Set>
+					<Curve name="initialScale">
+						<KeyFrame>0, 1.2, 1.2</KeyFrame>
+						<KeyFrame>1, 3.6, 3.6</KeyFrame>
+					</Curve>
+					<Curve name="initialAlpha">
+						<KeyFrame>0, 1</KeyFrame>
+						<KeyFrame>0.65, 1</KeyFrame>
+						<KeyFrame>1, 0</KeyFrame>
+					</Curve>
+					<Set name="lifeTime">2.1</Set>
+				</Particle>
+			</ParticleSystem>
+		</ParticleSystems>
+
+		<RenderOptions>
+			<Default>
+				<Set name="PunchSoundOverride">SHOES</Set>
+				<Set name="PlayDefaultPunchAudio">false</Set>
+				<Set name="JumpEndStateRange">100</Set>
+				<Set name="ClothingOffsetFromShoes">10000</Set>
+				<Set name="IsRidingBird">true</Set>
+				<Set name="IsVehicle">true</Set>
+				<Set name="UserNameOffset">50</Set>
+				<Set name="RenderShoesWithMermaidTail">true</Set>
+				<Set name="ShoesHidesBodyLegs">true</Set>
+				<Set name="IsToRenderPants">false</Set>
+				<Set name="IgnoreDefaultDamagedTileEffect">true</Set>
+				<Set name="HasDeathParticles">true</Set>
+				<Set name="HideAvatarOnDeath">true</Set>
+				<Set name="HideAngelOnDeath">true</Set>
+				<Set name="IncludeAllActions">true</Set>
+			</Default>
+		</RenderOptions>
+	</Data>
+
+	<RenderRules>
+		<Update>
+			<AvatarTransform class="FootPosition" onState="Motion.SSJTransform">
+				<Set name="foot1dy">0</Set>
+				<Set name="foot2dy">0</Set>
+				<Set name="foot1y">0</Set>
+				<Set name="foot2y">0</Set>
+			</AvatarTransform>
+			<AvatarTransform class="ActionUpdate" onState="Motion.SSJTransform">
+				<Set name="action">NOD</Set>
+			</AvatarTransform>
+			<AvatarTransform class="FootPosition" onState="Motion.SSJBTransform">
+				<Set name="foot1dy">0</Set>
+				<Set name="foot2dy">0</Set>
+				<Set name="foot1y">0</Set>
+				<Set name="foot2y">0</Set>
+			</AvatarTransform>
+			<AvatarTransform class="ActionUpdate" onState="Motion.SSJBTransform">
+				<Set name="action">NOD</Set>
+			</AvatarTransform>
+
+			<AvatarTransform class="FootPosition" onState="Motion.Dance|Motion.SSJDance|Motion.SSJBDance|Motion.SSJBDanceLoop">
+				<Set name="foot1dy">0</Set>
+				<Set name="foot2dy">0</Set>
+				<Set name="foot1y">0</Set>
+				<Set name="foot2y">0</Set>
+			</AvatarTransform>
+			<AvatarTransform class="ActionUpdate" onState="Motion.Dance|Motion.SSJDance|Motion.SSJBDance|Motion.SSJBDanceLoop">
+				<Set name="action">NOD</Set>
+			</AvatarTransform>
+		</Update>
+
+		<RenderInFront>
+			<StopIf>
+				<IsVariableBool name="isMannequin">true</IsVariableBool>
+				<IsRenderMod>RENDER_MOD_MINI_YOU</IsRenderMod>
+			</StopIf>
+
+			<SpriteRender
+				name="gogeta_sprite"
+				offset="0,-10090"
+				drawShadow="true"
+				onState="Motion.TransformGate|Motion.Transform|Motion.Idle|Motion.IdleLoop|Motion.MoveRight|Motion.Jump|Motion.Fall|Motion.Punch|Motion.Sleep|Motion.SleepLoop|Motion.Dance|Motion.SSJTransform|Motion.SSJSleep|Motion.SSJSleepLoop|Motion.SSJMoveRight|Motion.SSJJump|Motion.SSJFall|Motion.SSJDance"
+				scale="1.5,1.5"
+			/>
+
+			<SpriteRender
+				name="gogeta_sprite_2"
+				offset="0,-10090"
+				drawShadow="true"
+				onState="Motion.SSJIdleGate|Motion.SSJIdleIntro|Motion.SSJIdleLoop|Motion.SSJPunch|Motion.SSJBTransform|Motion.SSJBIdleLoop|Motion.SSJBPunch|Motion.SSJBMoveRight|Motion.SSJBJump|Motion.SSJBFall|Motion.SSJBSleep|Motion.SSJBSleepLoop|Motion.SSJBDance"
+				scale="1.5,1.5"
+			/>
+
+			<SpriteRender
+				name="gogeta_sprite_3"
+				offset="0,-10058"
+				drawShadow="true"
+				onState="Motion.SSJBDanceLoop"
+				scale="2,2"
+			/>
+
+			<SpriteRender
+				name="gogeta_respawn"
+				offset="0,-10090"
+				drawShadow="true"
+				onState="Motion.Respawn|Motion.PostRespawn"
+				scale="1.5,1.5"
+			/>
+
+			<SpriteRender
+				name="gogeta_sprite"
+				offset="0,-10090"
+				drawShadow="true"
+				onState="Motion.MoveLeft|Motion.SSJMoveLeft"
+				scale="1.5,1.5"
+				flip="1,0"
+			/>
+
+			<SpriteRender
+				name="gogeta_sprite_2"
+				offset="0,-10090"
+				drawShadow="true"
+				onState="Motion.SSJBMoveLeft"
+				scale="1.5,1.5"
+				flip="1,0"
+			/>
+		</RenderInFront>
+
+		<OnKilled>
+			<ParticleSystemUpdate name="DeathParticle" />
+		</OnKilled>
+
+		<SwitchOffClothingParticles>
+			<ParticleSystemOff name="DeathParticle" />
+		</SwitchOffClothingParticles>
+
+		<RenderShoes>
+			<StopIf>
+				<IsSitting>false</IsSitting>
+				<IsSleepingOnaBed>false</IsSleepingOnaBed>
+				<IsWearing slot="SHIRT">ITEM_ID_TACTICAL_STEALTH_DEVICE</IsWearing>
+			</StopIf>
+		</RenderShoes>
+	</RenderRules>
+</ItemRenderer>
