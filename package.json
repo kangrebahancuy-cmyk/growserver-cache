@@ -13,5 +13,11 @@
   },
   "dependencies": {
     "astro": "^5.5.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ]
   }
 }

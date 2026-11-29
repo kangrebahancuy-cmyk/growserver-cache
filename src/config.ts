@@ -28,7 +28,8 @@ export const SITE_CONFIG = {
 
   /**
    * URL file data 341 MB di VPS. Kosong = file dicari di origin yang sama
-   * (public/play/ReGrowtopia-1.52.data, untuk tes lokal).
+   * (public/play/ReGrowtopia-<versi>.data, untuk tes lokal). Versi mengikuti
+   * client yang disinkronkan scripts/sync-client.mjs.
    */
   dataUrl: env.PUBLIC_DATA_URL || "",
 

@@ -1,3 +1,5 @@
+# file ini dibuat otomatis oleh scripts/sync-client.mjs — jangan edit manual
+
 # Header cross-origin isolation untuk halaman /play (web client ReGrowtopia
 # memakai SharedArrayBuffer sehingga butuh crossOriginIsolated).
 /play
@@ -7,14 +9,14 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
 
-# File client besar: cache seminggu (nama file sudah versi, mis. -1.52).
-/play/ReGrowtopia-1.52.js
+# File client besar: cache seminggu (nama file sudah versi).
+/play/ReGrowtopia-1.53.js
   Cache-Control: public, max-age=604800
-/play/ReGrowtopia-1.52.wasm
+/play/ReGrowtopia-1.53.wasm
+  Cache-Control: public, max-age=604800
+/play/ReGrowtopia-1.53.data
   Cache-Control: public, max-age=604800
 /play/WebLoaderData/*
-  Cache-Control: public, max-age=604800
-/play/ReGrowtopia-1.52.data
   Cache-Control: public, max-age=604800
 
 # server_data.php jangan pernah di-cache (alamat server bisa berubah).
