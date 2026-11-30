@@ -1,3 +1,159 @@
+/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php + debug log transport.
+   v1: web client ReGrowtopia membangun URL dari window.location.hostname tanpa
+   port (mis. https://localhost/...), sehingga saat halaman /play dibuka di
+   http://localhost:4321 request server_data selalu gagal. Semua fetch/XHR
+   yang menuju /growtopia/server_data.php ditulis ulang ke origin aktual.
+   v2: tambahan log debug transport ([growserver]) aktif otomatis di
+   localhost/127.0.0.1 atau lewat query string ?gsdebug — mem-print request
+   server_data (status + isi respons yang diterima game), konfigurasi
+   Module.websocket, dan setiap koneksi WebSocket ENet (URL, subprotocol,
+   frame awal) supaya tahap macetnya terlihat di console browser. */
+(function () {
+  var g = typeof self !== "undefined" ? self : this;
+  if (!g || g.__growserverUrlShim) return;
+  g.__growserverUrlShim = 2;
+  var PATH = "/growtopia/server_data.php";
+  var DBG = false;
+  try {
+    var h = location.hostname;
+    DBG = h === "localhost" || h === "127.0.0.1" || h === "0.0.0.0" || h === "[::1]";
+    if (/[?&]gsdebug(=|%3D)?(1|true|yes|on)?/i.test(location.search)) DBG = true;
+  } catch (e) {}
+  g.GROWSERVER_DEBUG = DBG;
+  function dbg() {
+    if (!DBG) return;
+    try {
+      var a = ["[growserver]"];
+      for (var i = 0; i < arguments.length; i++) a.push(arguments[i]);
+      console.log.apply(console, a);
+    } catch (e) {}
+  }
+  function head(buf, n) {
+    try {
+      var u = new Uint8Array(buf).subarray(0, n || 120);
+      var s = "";
+      for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+      return s.replace(/\r/g, "").replace(/\n/g, "\\n");
+    } catch (e) {
+      return "?";
+    }
+  }
+  function hex(buf, n) {
+    try {
+      var u = new Uint8Array(buf).subarray(0, n || 16);
+      var s = "";
+      for (var i = 0; i < u.length; i++) s += ("0" + u[i].toString(16)).slice(-2) + " ";
+      return s;
+    } catch (e) {
+      return "?";
+    }
+  }
+  dbg("url shim v2 aktif, realm=" + (g.window ? "main" : "worker") + " debug=" + DBG);
+  if (typeof Module !== "undefined" && Module && Module.websocket) {
+    dbg("Module.websocket =", JSON.stringify(Module.websocket));
+  }
+  function rewrite(u) {
+    try {
+      var s = String(u);
+      if (s.indexOf("growtopia/server_data.php") === -1) return u;
+      var q = "";
+      try { q = new URL(s, location.href).search || ""; } catch (e) {}
+      return location.origin + PATH + q;
+    } catch (e) {
+      return u;
+    }
+  }
+  if (typeof g.fetch === "function") {
+    var of = g.fetch;
+    g.fetch = function (input, init) {
+      try {
+        var u = typeof input === "string" ? input : input && input.url;
+        if (u) {
+          var r = rewrite(u);
+          if (r !== u) {
+            dbg("fetch REWRITE " + u + " -> " + r);
+            if (!DBG) return of.call(g, r, init);
+            return of.call(g, r, init).then(function (res) {
+              res.clone().text().then(function (t) {
+                dbg("fetch RESP " + res.status + " len=" + t.length + " body=" + t.slice(0, 140));
+              }, function () {});
+              return res;
+            });
+          }
+        }
+      } catch (e) {}
+      return of.apply(g, arguments);
+    };
+  }
+  if (typeof g.XMLHttpRequest === "function" && g.XMLHttpRequest.prototype) {
+    var oo = g.XMLHttpRequest.prototype.open;
+    g.XMLHttpRequest.prototype.open = function () {
+      try {
+        if (arguments[1]) {
+          var orig = String(arguments[1]);
+          var r = rewrite(orig);
+          if (r !== orig) {
+            arguments[1] = r;
+            dbg("XHR REWRITE " + orig + " -> " + r + " (" + arguments[0] + ")");
+            if (DBG) {
+              var xhr = this;
+              xhr.addEventListener("load", function () {
+                try {
+                  if (xhr.responseType === "arraybuffer" && xhr.response) {
+                    dbg("XHR RESP " + xhr.status + " len=" + xhr.response.byteLength + " body=" + head(xhr.response));
+                  } else if (!xhr.responseType || xhr.responseType === "text") {
+                    dbg("XHR RESP " + xhr.status + " len=" + (xhr.responseText || "").length + " body=" + (xhr.responseText || "").slice(0, 140));
+                  } else {
+                    dbg("XHR RESP " + xhr.status + " responseType=" + xhr.responseType);
+                  }
+                } catch (e) {}
+              });
+              xhr.addEventListener("error", function () {
+                dbg("XHR NETWORK ERROR " + xhr.status);
+              });
+            }
+          }
+        }
+      } catch (e) {}
+      return oo.apply(this, arguments);
+    };
+  }
+  if (DBG && typeof g.WebSocket === "function") {
+    var OW = g.WebSocket;
+    function GSWrapped(url, protocols) {
+      var w = protocols === undefined ? new OW(url) : new OW(url, protocols);
+      var proto = protocols === undefined ? "" : Array.isArray(protocols) ? protocols.join(",") : String(protocols);
+      dbg("WS NEW " + url + (proto ? " (subprotocol: " + proto + ")" : ""));
+      var rf = 0, sf = 0;
+      try {
+        w.addEventListener("open", function () { dbg("WS OPEN " + url + " proto=" + w.protocol); });
+        w.addEventListener("error", function () { dbg("WS ERROR " + url); });
+        w.addEventListener("close", function (ev) { dbg("WS CLOSE " + url + " code=" + ev.code); });
+        w.addEventListener("message", function (ev) {
+          if (rf < 10) {
+            var d = ev.data, n = d && d.byteLength;
+            dbg("WS RECV [" + rf++ + "] " + url + " len=" + n + (n > 0 && n <= 64 ? " hex=" + hex(d) : ""));
+          } else if (rf === 10) { rf++; dbg("WS RECV ... (log frame dihentikan setelah 10)"); }
+        });
+        var os = w.send.bind(w);
+        w.send = function (data) {
+          if (sf < 10) {
+            var n = data && data.byteLength;
+            dbg("WS SEND [" + sf++ + "] " + url + " len=" + n + (n > 0 && n <= 64 ? " hex=" + hex(data) : ""));
+          }
+          return os(data);
+        };
+      } catch (e) {}
+      return w;
+    }
+    GSWrapped.prototype = OW.prototype;
+    var ks = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
+    for (var ki = 0; ki < ks.length; ki++) GSWrapped[ks[ki]] = OW[ks[ki]];
+    g.WebSocket = GSWrapped;
+    dbg("WebSocket constructor dibungkus untuk logging");
+  }
+})();
+/* /GROWSERVER_URL_SHIM */
 var Module=typeof Module!=="undefined"?Module:{};var ENVIRONMENT_IS_WEB=!!globalThis.window;var ENVIRONMENT_IS_WORKER=!!globalThis.WorkerGlobalScope;var ENVIRONMENT_IS_NODE=globalThis.process?.versions?.node&&globalThis.process?.type!="renderer";var ENVIRONMENT_IS_PTHREAD=ENVIRONMENT_IS_WORKER&&globalThis.name=="em-pthread";if(ENVIRONMENT_IS_NODE){var worker_threads=require("node:worker_threads");globalThis.Worker=worker_threads.Worker;ENVIRONMENT_IS_WORKER=!worker_threads.isMainThread;ENVIRONMENT_IS_PTHREAD=ENVIRONMENT_IS_WORKER&&worker_threads.workerData=="em-pthread"}if(!Module["expectedDataFileDownloads"])Module["expectedDataFileDownloads"]=0;Module["expectedDataFileDownloads"]++;(()=>{var isPthread=typeof ENVIRONMENT_IS_PTHREAD!=="undefined"&&ENVIRONMENT_IS_PTHREAD;var isWasmWorker=typeof ENVIRONMENT_IS_WASM_WORKER!=="undefined"&&ENVIRONMENT_IS_WASM_WORKER;if(isPthread||isWasmWorker)return;var isNode=globalThis.process&&globalThis.process.versions&&globalThis.process.versions.node&&globalThis.process.type!="renderer";(async function(metadata){var PACKAGE_PATH="";if(typeof window==="object")PACKAGE_PATH=window["encodeURIComponent"](window.location.pathname.substring(0,window.location.pathname.lastIndexOf("/"))+"/");else if(typeof process==="undefined"&&typeof location!=="undefined")PACKAGE_PATH=encodeURIComponent(location.pathname.substring(0,location.pathname.lastIndexOf("/"))+"/");var PACKAGE_NAME="ReGrowtopia-1.53.data";var REMOTE_PACKAGE_NAME=Module["locateFile"]?Module["locateFile"]("ReGrowtopia-1.53.data",""):"ReGrowtopia-1.53.data";var REMOTE_PACKAGE_SIZE=metadata["remote_package_size"];async function fetchRemotePackage(packageName,packageSize){
 if (Module["downloadDataPackage"]) return await Module["downloadDataPackage"](packageName, packageSize);
 if(isNode){var contents=require("fs").readFileSync(packageName);return new Uint8Array(contents).buffer}if(!Module["dataFileDownloads"])Module["dataFileDownloads"]={};try{var response=await fetch(packageName)}catch(e){throw new Error(`Network Error: ${packageName}`,{e})}if(!response.ok)throw new Error(`${response.status}: ${response.url}`);const chunks=[];const headers=response.headers;const total=Number(headers.get("Content-Length")||packageSize);let loaded=0;Module["setStatus"]&&Module["setStatus"]("Downloading data...");const reader=response.body.getReader();while(1){var{done,value}=await reader.read();if(done)break;chunks.push(value);loaded+=value.length;Module["dataFileDownloads"][packageName]={loaded,total};let totalLoaded=0;let totalSize=0;for(const download of Object.values(Module["dataFileDownloads"])){totalLoaded+=download.loaded;totalSize+=download.total}Module["setStatus"]&&Module["setStatus"](`Downloading data... (${totalLoaded}/${totalSize})`)}const packageData=new Uint8Array(chunks.map(c=>c.length).reduce((a,b)=>a+b,0));let offset=0;for(const chunk of chunks){packageData.set(chunk,offset);offset+=chunk.length}return packageData.buffer}async function runWithFS(Module){function assert(check,msg){if(!check)throw new Error(msg)}Module["FS_createPath"]("/","GameData",true,true);Module["FS_createPath"]("/GameData","BattlePets",true,true);Module["FS_createPath"]("/GameData","Configs",true,true);Module["FS_createPath"]("/GameData","ItemRenderers",true,true);Module["FS_createPath"]("/GameData","Localization",true,true);Module["FS_createPath"]("/GameData","NPCRenderers",true,true);Module["FS_createPath"]("/GameData","SpecialAbilitiesAndBuffs",true,true);Module["FS_createPath"]("/GameData","TileRenderers",true,true);Module["FS_createPath"]("/GameData","UI",true,true);Module["FS_createPath"]("/GameData/UI","EventButtons",true,true);Module["FS_createPath"]("/GameData/UI","Windows",true,true);Module["FS_createPath"]("/GameData/UI/Windows","Dungeon",true,true);Module["FS_createPath"]("/GameData/UI/Windows","FashionShow",true,true);Module["FS_createPath"]("/GameData/UI/Windows","Questline",true,true);Module["FS_createPath"]("/GameData/UI","WorldUI",true,true);Module["FS_createPath"]("/GameData/UI/WorldUI","EventButtons",true,true);Module["FS_createPath"]("/GameData","WeatherRenderers",true,true);Module["FS_createPath"]("/GameData","WorldRenderers",true,true);Module["FS_createPath"]("/","audio",true,true);Module["FS_createPath"]("/audio","notes",true,true);Module["FS_createPath"]("/audio","ogg",true,true);Module["FS_createPath"]("/","cache",true,true);Module["FS_createPath"]("/","game",true,true);Module["FS_createPath"]("/game","custom",true,true);Module["FS_createPath"]("/game","nintendo",true,true);Module["FS_createPath"]("/game","pets",true,true);Module["FS_createPath"]("/game","smack",true,true);Module["FS_createPath"]("/","interface",true,true);Module["FS_createPath"]("/interface","flags",true,true);Module["FS_createPath"]("/interface","large",true,true);Module["FS_createPath"]("/interface/large","club",true,true);Module["FS_createPath"]("/interface/large","gazette",true,true);Module["FS_createPath"]("/interface/large","social_share",true,true);Module["FS_createPath"]("/interface/large","store_buttons",true,true);Module["FS_createPath"]("/interface","particle",true,true);Module["FS_createPath"]("/interface","tutorial",true,true);var PACKAGE_UUID=metadata["package_uuid"];async function processPackageData(arrayBuffer){assert(arrayBuffer,"Loading data file failed.");assert(arrayBuffer.constructor.name===ArrayBuffer.name,"bad input to processPackageData "+arrayBuffer.constructor.name);var byteArray=new Uint8Array(arrayBuffer);for(var file of metadata["files"]){var name=file["filename"];var data=byteArray.subarray(file["start"],file["end"]);Module["FS_createDataFile"](name,null,data,true,true,true)}Module["removeRunDependency"]("datafile_ReGrowtopia-1.53.data")}Module["addRunDependency"]("datafile_ReGrowtopia-1.53.data");if(!Module["preloadResults"])Module["preloadResults"]={};

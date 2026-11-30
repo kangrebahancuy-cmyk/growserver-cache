@@ -1,0 +1,183 @@
+diff --git a/scripts/sync-client.mjs b/scripts/sync-client.mjs
+index 058c787..a699325 100644
+--- a/scripts/sync-client.mjs
++++ b/scripts/sync-client.mjs
+@@ -94,16 +94,60 @@ export function patchRtLoader(text) {
+  * (file yang sama juga dipakai sebagai worker script pthread, jadi shim
+  * aktif di semua realm yang memanggil fetch/XHR).
+  */
+-export const URL_SHIM = `/* GROWSERVER_URL_SHIM v1: rewrite URL server_data.php ke origin halaman.
+-   Web client ReGrowtopia membangun URL dari window.location.hostname tanpa
++export const URL_SHIM = `/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php + debug log transport.
++   v1: web client ReGrowtopia membangun URL dari window.location.hostname tanpa
+    port (mis. https://localhost/...), sehingga saat halaman /play dibuka di
+    http://localhost:4321 request server_data selalu gagal. Semua fetch/XHR
+-   yang menuju /growtopia/server_data.php ditulis ulang ke origin aktual. */
++   yang menuju /growtopia/server_data.php ditulis ulang ke origin aktual.
++   v2: tambahan log debug transport ([growserver]) aktif otomatis di
++   localhost/127.0.0.1 atau lewat query string ?gsdebug — mem-print request
++   server_data (status + isi respons yang diterima game), konfigurasi
++   Module.websocket, dan setiap koneksi WebSocket ENet (URL, subprotocol,
++   frame awal) supaya tahap macetnya terlihat di console browser. */
+ (function () {
+   var g = typeof self !== "undefined" ? self : this;
+   if (!g || g.__growserverUrlShim) return;
+-  g.__growserverUrlShim = 1;
++  g.__growserverUrlShim = 2;
+   var PATH = "/growtopia/server_data.php";
++  var DBG = false;
++  try {
++    var h = location.hostname;
++    DBG = h === "localhost" || h === "127.0.0.1" || h === "0.0.0.0" || h === "[::1]";
++    if (/[?&]gsdebug(=|%3D)?(1|true|yes|on)?/i.test(location.search)) DBG = true;
++  } catch (e) {}
++  g.GROWSERVER_DEBUG = DBG;
++  function dbg() {
++    if (!DBG) return;
++    try {
++      var a = ["[growserver]"];
++      for (var i = 0; i < arguments.length; i++) a.push(arguments[i]);
++      console.log.apply(console, a);
++    } catch (e) {}
++  }
++  function head(buf, n) {
++    try {
++      var u = new Uint8Array(buf).subarray(0, n || 120);
++      var s = "";
++      for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
++      return s.replace(/\\r/g, "").replace(/\\n/g, "\\\\n");
++    } catch (e) {
++      return "?";
++    }
++  }
++  function hex(buf, n) {
++    try {
++      var u = new Uint8Array(buf).subarray(0, n || 16);
++      var s = "";
++      for (var i = 0; i < u.length; i++) s += ("0" + u[i].toString(16)).slice(-2) + " ";
++      return s;
++    } catch (e) {
++      return "?";
++    }
++  }
++  dbg("url shim v2 aktif, realm=" + (g.window ? "main" : "worker") + " debug=" + DBG);
++  if (typeof Module !== "undefined" && Module && Module.websocket) {
++    dbg("Module.websocket =", JSON.stringify(Module.websocket));
++  }
+   function rewrite(u) {
+     try {
+       var s = String(u);
+@@ -122,7 +166,16 @@ export const URL_SHIM = `/* GROWSERVER_URL_SHIM v1: rewrite URL server_data.php
+         var u = typeof input === "string" ? input : input && input.url;
+         if (u) {
+           var r = rewrite(u);
+-          if (r !== u) return of.call(g, r, init);
++          if (r !== u) {
++            dbg("fetch REWRITE " + u + " -> " + r);
++            if (!DBG) return of.call(g, r, init);
++            return of.call(g, r, init).then(function (res) {
++              res.clone().text().then(function (t) {
++                dbg("fetch RESP " + res.status + " len=" + t.length + " body=" + t.slice(0, 140));
++              }, function () {});
++              return res;
++            });
++          }
+         }
+       } catch (e) {}
+       return of.apply(g, arguments);
+@@ -133,20 +186,79 @@ export const URL_SHIM = `/* GROWSERVER_URL_SHIM v1: rewrite URL server_data.php
+     g.XMLHttpRequest.prototype.open = function () {
+       try {
+         if (arguments[1]) {
+-          var r = rewrite(arguments[1]);
+-          if (r !== arguments[1]) arguments[1] = r;
++          var orig = String(arguments[1]);
++          var r = rewrite(orig);
++          if (r !== orig) {
++            arguments[1] = r;
++            dbg("XHR REWRITE " + orig + " -> " + r + " (" + arguments[0] + ")");
++            if (DBG) {
++              var xhr = this;
++              xhr.addEventListener("load", function () {
++                try {
++                  if (xhr.responseType === "arraybuffer" && xhr.response) {
++                    dbg("XHR RESP " + xhr.status + " len=" + xhr.response.byteLength + " body=" + head(xhr.response));
++                  } else if (!xhr.responseType || xhr.responseType === "text") {
++                    dbg("XHR RESP " + xhr.status + " len=" + (xhr.responseText || "").length + " body=" + (xhr.responseText || "").slice(0, 140));
++                  } else {
++                    dbg("XHR RESP " + xhr.status + " responseType=" + xhr.responseType);
++                  }
++                } catch (e) {}
++              });
++              xhr.addEventListener("error", function () {
++                dbg("XHR NETWORK ERROR " + xhr.status);
++              });
++            }
++          }
+         }
+       } catch (e) {}
+       return oo.apply(this, arguments);
+     };
+   }
++  if (DBG && typeof g.WebSocket === "function") {
++    var OW = g.WebSocket;
++    function GSWrapped(url, protocols) {
++      var w = protocols === undefined ? new OW(url) : new OW(url, protocols);
++      var proto = protocols === undefined ? "" : Array.isArray(protocols) ? protocols.join(",") : String(protocols);
++      dbg("WS NEW " + url + (proto ? " (subprotocol: " + proto + ")" : ""));
++      var rf = 0, sf = 0;
++      try {
++        w.addEventListener("open", function () { dbg("WS OPEN " + url + " proto=" + w.protocol); });
++        w.addEventListener("error", function () { dbg("WS ERROR " + url); });
++        w.addEventListener("close", function (ev) { dbg("WS CLOSE " + url + " code=" + ev.code); });
++        w.addEventListener("message", function (ev) {
++          if (rf < 10) {
++            var d = ev.data, n = d && d.byteLength;
++            dbg("WS RECV [" + rf++ + "] " + url + " len=" + n + (n > 0 && n <= 64 ? " hex=" + hex(d) : ""));
++          } else if (rf === 10) { rf++; dbg("WS RECV ... (log frame dihentikan setelah 10)"); }
++        });
++        var os = w.send.bind(w);
++        w.send = function (data) {
++          if (sf < 10) {
++            var n = data && data.byteLength;
++            dbg("WS SEND [" + sf++ + "] " + url + " len=" + n + (n > 0 && n <= 64 ? " hex=" + hex(data) : ""));
++          }
++          return os(data);
++        };
++      } catch (e) {}
++      return w;
++    }
++    GSWrapped.prototype = OW.prototype;
++    var ks = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
++    for (var ki = 0; ki < ks.length; ki++) GSWrapped[ks[ki]] = OW[ks[ki]];
++    g.WebSocket = GSWrapped;
++    dbg("WebSocket constructor dibungkus untuk logging");
++  }
+ })();
++/* /GROWSERVER_URL_SHIM */
+ `;
+ 
+-/** Pasang URL_SHIM di awal glue code (idempotent). */
++/** Pasang URL_SHIM di awal glue code (idempotent; v1 lama diganti otomatis). */
++const V1_SHIM_RE = /\/\* GROWSERVER_URL_SHIM v1:[\s\S]*?\}\)\(\);[\r\n]*/;
+ export function patchGlueUrlShim(text) {
+-  if (text.includes("GROWSERVER_URL_SHIM")) return { text, alreadyPatched: true };
+-  return { text: URL_SHIM + text };
++  if (text.includes("GROWSERVER_URL_SHIM v2")) return { text, alreadyPatched: true };
++  const upgraded = V1_SHIM_RE.test(text);
++  text = text.replace(V1_SHIM_RE, "");
++  return { text: URL_SHIM + text, upgraded };
+ }
+ 
+ export function clientEntries(version) {
+@@ -323,7 +435,9 @@ async function main() {
+     console.log(
+       shim.alreadyPatched
+         ? `  > ${glueName} (URL shim server_data sudah terpasang)`
+-        : `  > ${glueName} (URL shim server_data dipasang — rewrite ke origin halaman)`,
++        : shim.upgraded
++          ? `  > ${glueName} (URL shim server_data di-upgrade v1 -> v2 — debug transport aktif di localhost)`
++          : `  > ${glueName} (URL shim server_data dipasang — rewrite ke origin halaman; debug transport aktif di localhost)`,
+     );
+   } else {
+     console.warn(`  ! ${glueName} tidak ada — URL shim tidak dipasang`);
