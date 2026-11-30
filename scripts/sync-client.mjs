@@ -13,6 +13,13 @@
  *   raw repo ini sendiri (CLIENT_CACHE_BASE), bukan dari CreativePS;
  * - mem-patch RTLoader.js agar halaman /play bisa meng-override URL
  *   WebSocket (dev lokal ws://; produksi tetap lewat server_data.php);
+ * - mem-patch ReGrowtopia-<versi>.js dengan URL SHIM: web client membangun
+ *   URL /growtopia/server_data.php dari window.location.hostname TANPA port
+ *   (https://host/...), jadi di dev http://localhost:4321 request-nya selalu
+ *   gagal ("Can't find website. Bad url or no internet?"). Shim menuliskan
+ *   ulang semua fetch/XHR ke server_data.php menjadi origin halaman aktual.
+ *   File .js ini juga dipakai sebagai worker script pthread, jadi shim
+ *   otomatis berlaku di main thread maupun worker;
  * - membuat ulang public/_redirects + public/_headers sesuai versi;
  * - bila paket data 341 MB (ReGrowtopia-<versi>.data) belum ada: MEMBANGUN
  *   secara lokal dari aset public/growtopia (scripts/build-data.mjs) —
@@ -20,7 +27,7 @@
  *   "Sync web client cache".
  *
  * Usage:
- *   pnpm sync:client         # verifikasi + generate _redirects/_headers (+ build .data bila belum ada)
+ *   pnpm sync:client         # verifikasi + patch + generate _redirects/_headers (+ build .data bila belum ada)
  *   pnpm sync:client:force   # paksa unduh ulang file client dari repo ini
  *   pnpm sync:data           # paksa bangun ulang paket .data dari aset lokal
  */
@@ -80,6 +87,66 @@ export function patchRtLoader(text) {
     nl +
     m[2];
   return { text: text.replace(m[0], patched) };
+}
+
+/**
+ * Shim penulisan-ulang URL server_data.php — dipasang di AWAL glue .js
+ * (file yang sama juga dipakai sebagai worker script pthread, jadi shim
+ * aktif di semua realm yang memanggil fetch/XHR).
+ */
+export const URL_SHIM = `/* GROWSERVER_URL_SHIM v1: rewrite URL server_data.php ke origin halaman.
+   Web client ReGrowtopia membangun URL dari window.location.hostname tanpa
+   port (mis. https://localhost/...), sehingga saat halaman /play dibuka di
+   http://localhost:4321 request server_data selalu gagal. Semua fetch/XHR
+   yang menuju /growtopia/server_data.php ditulis ulang ke origin aktual. */
+(function () {
+  var g = typeof self !== "undefined" ? self : this;
+  if (!g || g.__growserverUrlShim) return;
+  g.__growserverUrlShim = 1;
+  var PATH = "/growtopia/server_data.php";
+  function rewrite(u) {
+    try {
+      var s = String(u);
+      if (s.indexOf("growtopia/server_data.php") === -1) return u;
+      var q = "";
+      try { q = new URL(s, location.href).search || ""; } catch (e) {}
+      return location.origin + PATH + q;
+    } catch (e) {
+      return u;
+    }
+  }
+  if (typeof g.fetch === "function") {
+    var of = g.fetch;
+    g.fetch = function (input, init) {
+      try {
+        var u = typeof input === "string" ? input : input && input.url;
+        if (u) {
+          var r = rewrite(u);
+          if (r !== u) return of.call(g, r, init);
+        }
+      } catch (e) {}
+      return of.apply(g, arguments);
+    };
+  }
+  if (typeof g.XMLHttpRequest === "function" && g.XMLHttpRequest.prototype) {
+    var oo = g.XMLHttpRequest.prototype.open;
+    g.XMLHttpRequest.prototype.open = function () {
+      try {
+        if (arguments[1]) {
+          var r = rewrite(arguments[1]);
+          if (r !== arguments[1]) arguments[1] = r;
+        }
+      } catch (e) {}
+      return oo.apply(this, arguments);
+    };
+  }
+})();
+`;
+
+/** Pasang URL_SHIM di awal glue code (idempotent). */
+export function patchGlueUrlShim(text) {
+  if (text.includes("GROWSERVER_URL_SHIM")) return { text, alreadyPatched: true };
+  return { text: URL_SHIM + text };
 }
 
 export function clientEntries(version) {
@@ -245,11 +312,29 @@ async function main() {
     }
   }
 
+  // 4. Patch glue .js dengan URL SHIM (idempotent — dipasang di awal file,
+  //    berlaku untuk main thread dan pthread worker).
+  const glueName = `${APP_NAME}-${version}.js`;
+  const gluePath = join(playDir, glueName);
+  if (existsSync(gluePath)) {
+    const glueText = readFileSync(gluePath, "utf-8");
+    const shim = patchGlueUrlShim(glueText);
+    writeFileSync(gluePath, shim.text, "utf-8");
+    console.log(
+      shim.alreadyPatched
+        ? `  > ${glueName} (URL shim server_data sudah terpasang)`
+        : `  > ${glueName} (URL shim server_data dipasang — rewrite ke origin halaman)`,
+    );
+  } else {
+    console.warn(`  ! ${glueName} tidak ada — URL shim tidak dipasang`);
+    ok = false;
+  }
+
   cleanStaleFiles(version);
   writeRedirects(version);
   writeHeaders(version);
 
-  // 4. Paket data 341 MB: BANGUN LOKAL dari aset public/growtopia — tanpa
+  // 5. Paket data 341 MB: BANGUN LOKAL dari aset public/growtopia — tanpa
   //    unduhan dari mana pun. Aset byte-exact di-commit ke repo oleh Action
   //    "Sync web client cache"; metadata (offset + sha256) tertanam di .js.
   const dataName = `${APP_NAME}-${version}.data`;
