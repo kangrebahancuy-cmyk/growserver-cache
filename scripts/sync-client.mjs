@@ -94,20 +94,20 @@ export function patchRtLoader(text) {
  * (file yang sama juga dipakai sebagai worker script pthread, jadi shim
  * aktif di semua realm yang memanggil fetch/XHR).
  */
-export const URL_SHIM = `/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php + debug log transport.
-   v1: web client ReGrowtopia membangun URL dari window.location.hostname tanpa
-   port (mis. https://localhost/...), sehingga saat halaman /play dibuka di
-   http://localhost:4321 request server_data selalu gagal. Semua fetch/XHR
-   yang menuju /growtopia/server_data.php ditulis ulang ke origin aktual.
-   v2: tambahan log debug transport ([growserver]) aktif otomatis di
-   localhost/127.0.0.1 atau lewat query string ?gsdebug — mem-print request
-   server_data (status + isi respons yang diterima game), konfigurasi
-   Module.websocket, dan setiap koneksi WebSocket ENet (URL, subprotocol,
-   frame awal) supaya tahap macetnya terlihat di console browser. */
+export const URL_SHIM = `/* GROWSERVER_URL_SHIM v3: rewrite URL server_data.php + trace transport & engine login flow.
+   v1: rewrite URL server_data.php ke origin halaman (client membangun URL dari hostname
+       tanpa port sehingga selalu gagal di dev).
+   v2: log transport: request/respons server_data + koneksi WebSocket ENet.
+   v3: log SEMUA request XHR/fetch (termasuk yang gagal diblokir COEP), hook
+       WebAssembly import (invoke_*, _emscripten_async_wget2_data, ___cxa_throw),
+       decode pesan status engine (invoke index 564 = format pesan), bungkus
+       callback onload server_data (agar terlihat kapan engine menerimanya),
+       tangkap error/rejection di semua realm (main + pthread worker). Tujuan:
+       menemukan di persis tahap mana client macet di "Getting server address...". */
 (function () {
   var g = typeof self !== "undefined" ? self : this;
-  if (!g || g.__growserverUrlShim) return;
-  g.__growserverUrlShim = 2;
+  if (!g || g.__growserverUrlShimV3) return;
+  g.__growserverUrlShimV3 = 1;
   var PATH = "/growtopia/server_data.php";
   var DBG = false;
   try {
@@ -116,10 +116,17 @@ export const URL_SHIM = `/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php 
     if (/[?&]gsdebug(=|%3D)?(1|true|yes|on)?/i.test(location.search)) DBG = true;
   } catch (e) {}
   g.GROWSERVER_DEBUG = DBG;
+  var T0 = Date.now();
+  var loginPhase = false;      // aktif setelah respons server_data diterima engine
+  var loginPhaseStart = 0;
+  var invokeLog = [];           // jejak invoke_* selama login phase
+  var invokeCount = 0;
+  var LAST_ONLOAD_IDX = -1;
+  function ts() { return ((Date.now() - T0) / 1000).toFixed(1) + "s"; }
   function dbg() {
     if (!DBG) return;
     try {
-      var a = ["[growserver]"];
+      var a = ["[gs " + ts() + "]"];
       for (var i = 0; i < arguments.length; i++) a.push(arguments[i]);
       console.log.apply(console, a);
     } catch (e) {}
@@ -130,9 +137,7 @@ export const URL_SHIM = `/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php 
       var s = "";
       for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
       return s.replace(/\\r/g, "").replace(/\\n/g, "\\\\n");
-    } catch (e) {
-      return "?";
-    }
+    } catch (e) { return "?"; }
   }
   function hex(buf, n) {
     try {
@@ -140,14 +145,47 @@ export const URL_SHIM = `/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php 
       var s = "";
       for (var i = 0; i < u.length; i++) s += ("0" + u[i].toString(16)).slice(-2) + " ";
       return s;
-    } catch (e) {
-      return "?";
-    }
+    } catch (e) { return "?"; }
   }
-  dbg("url shim v2 aktif, realm=" + (g.window ? "main" : "worker") + " debug=" + DBG);
-  if (typeof Module !== "undefined" && Module && Module.websocket) {
-    dbg("Module.websocket =", JSON.stringify(Module.websocket));
+  function isWorker() {
+    try { return typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope; } catch (e) { return false; }
   }
+  dbg("shim v3 aktif realm=" + (isWorker() ? "worker" : "main") + " debug=" + DBG);
+
+  // ---- baca string C dari memori wasm (aman: hanya ASCII printable) ----
+  function readCStr(ptr, max) {
+    try {
+      if (!ptr || ptr < 64 || ptr > 0x7ffffff0) return null;
+      var heap = g.HEAPU8;
+      if (!heap || !heap.buffer) return null;
+      if (ptr >= heap.length) return null;
+      var s = "";
+      var n = Math.min(max || 120, heap.length - ptr, 300);
+      for (var i = 0; i < n; i++) {
+        var c = heap[ptr + i];
+        if (c === 0) break;
+        if (c < 32 || c > 126) return null;
+        s += String.fromCharCode(c);
+      }
+      return s.length >= 3 ? s : null;
+    } catch (e) { return null; }
+  }
+
+  // ---- tangkap error di realm ini (worker crash = kandidat penyebab stuck) ----
+  try {
+    g.addEventListener("error", function (ev) {
+      var extra = "";
+      try { if (ev.error && ev.error.stack) extra = " stack=" + String(ev.error.stack).slice(0, 240); } catch (e) {}
+      dbg("REALM ERROR: " + (ev.message || "(no message)") + " @" + (ev.filename || "?") + ":" + (ev.lineno || 0) + extra);
+    });
+    g.addEventListener("unhandledrejection", function (ev) {
+      var r = ev && ev.reason;
+      var msg = "";
+      try { msg = r && (r.stack || r.message) ? String(r.stack || r.message) : String(r); } catch (e) { msg = "?"; }
+      dbg("REALM UNHANDLED REJECTION: " + msg.slice(0, 300));
+    });
+  } catch (e) {}
+
   function rewrite(u) {
     try {
       var s = String(u);
@@ -155,81 +193,183 @@ export const URL_SHIM = `/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php 
       var q = "";
       try { q = new URL(s, location.href).search || ""; } catch (e) {}
       return location.origin + PATH + q;
-    } catch (e) {
-      return u;
-    }
+    } catch (e) { return u; }
   }
+
+  // ---- fetch: rewrite + log SEMUA permintaan (sukses maupun gagal) ----
   if (typeof g.fetch === "function") {
     var of = g.fetch;
     g.fetch = function (input, init) {
-      try {
-        var u = typeof input === "string" ? input : input && input.url;
-        if (u) {
-          var r = rewrite(u);
-          if (r !== u) {
-            dbg("fetch REWRITE " + u + " -> " + r);
-            if (!DBG) return of.call(g, r, init);
-            return of.call(g, r, init).then(function (res) {
-              res.clone().text().then(function (t) {
-                dbg("fetch RESP " + res.status + " len=" + t.length + " body=" + t.slice(0, 140));
-              }, function () {});
-              return res;
-            });
-          }
-        }
-      } catch (e) {}
-      return of.apply(g, arguments);
+      var u = "?";
+      try { u = typeof input === "string" ? input : (input && input.url) || "?"; } catch (e) {}
+      var r = rewrite(u);
+      var rewritten = r !== u;
+      if (rewritten) { dbg("fetch REWRITE " + u + " -> " + r); u = r; input = r; }
+      var p = (typeof input === "string") ? of.call(g, input, init) : of.call(g, input, init);
+      return p.then(function (res) {
+        if (DBG) dbg("fetch RESP " + res.status + " " + u);
+        return res;
+      }, function (err) {
+        dbg("fetch FAIL " + u + " : " + (err && err.message ? err.message : err));
+        throw err;
+      });
     };
   }
+
+  // ---- XHR: rewrite + log semua aktivitas ----
   if (typeof g.XMLHttpRequest === "function" && g.XMLHttpRequest.prototype) {
     var oo = g.XMLHttpRequest.prototype.open;
     g.XMLHttpRequest.prototype.open = function () {
+      var xhr = this;
+      var method = String(arguments[0] || "?");
+      var url = String(arguments[1] || "?");
+      var orig = url;
+      var r = rewrite(url);
+      if (r !== url) {
+        arguments[1] = r;
+        url = r;
+        dbg("XHR REWRITE " + orig + " -> " + r + " (" + method + ")");
+        try {
+          xhr.addEventListener("load", function () {
+            try {
+              if (xhr.responseType === "arraybuffer" && xhr.response) {
+                dbg("XHR RESP " + xhr.status + " len=" + xhr.response.byteLength + " body=" + head(xhr.response));
+              } else if (!xhr.responseType || xhr.responseType === "text") {
+                dbg("XHR RESP " + xhr.status + " len=" + (xhr.responseText || "").length + " body=" + (xhr.responseText || "").slice(0, 140));
+              } else {
+                dbg("XHR RESP " + xhr.status + " responseType=" + xhr.responseType);
+              }
+            } catch (e) {}
+          });
+          xhr.addEventListener("error", function () { dbg("XHR NETWORK ERROR " + xhr.status + " " + url); });
+        } catch (e) {}
+      }
+      var info = { method: method, url: url };
       try {
-        if (arguments[1]) {
-          var orig = String(arguments[1]);
-          var r = rewrite(orig);
-          if (r !== orig) {
-            arguments[1] = r;
-            dbg("XHR REWRITE " + orig + " -> " + r + " (" + arguments[0] + ")");
-            if (DBG) {
-              var xhr = this;
-              xhr.addEventListener("load", function () {
-                try {
-                  if (xhr.responseType === "arraybuffer" && xhr.response) {
-                    dbg("XHR RESP " + xhr.status + " len=" + xhr.response.byteLength + " body=" + head(xhr.response));
-                  } else if (!xhr.responseType || xhr.responseType === "text") {
-                    dbg("XHR RESP " + xhr.status + " len=" + (xhr.responseText || "").length + " body=" + (xhr.responseText || "").slice(0, 140));
-                  } else {
-                    dbg("XHR RESP " + xhr.status + " responseType=" + xhr.responseType);
-                  }
-                } catch (e) {}
-              });
-              xhr.addEventListener("error", function () {
-                dbg("XHR NETWORK ERROR " + xhr.status);
-              });
+        xhr.addEventListener("loadend", function () {
+          try {
+            var st = xhr.status;
+            if (loginPhase || st === 0 || st >= 400) {
+              dbg("XHR DONE " + info.method + " " + info.url + " -> " + st + (xhr.__gsBlocked ? " (blocked)" : ""));
             }
-          }
-        }
+          } catch (e) {}
+        });
       } catch (e) {}
       return oo.apply(this, arguments);
     };
   }
+
+  // ---- WebAssembly import hook: trace invoke_*, wget2, cxa_throw ----
+  function wrapImports(imports) {
+    try {
+      var a = imports && imports.a;
+      if (!a) return imports;
+      for (var k in a) {
+        (function (key, fn) {
+          if (typeof fn !== "function") return;
+          var want = false;
+          if (key.indexOf("invoke_") === 0) want = true;
+          else if (key === "_emscripten_async_wget2_data") want = true;
+          else if (key === "___cxa_throw" || key === "___cxa_rethrow" || key === "__cxa_throw") want = true;
+          if (!want) return;
+          a[key] = function () {
+            var args = arguments;
+            try {
+              if (key === "_emscripten_async_wget2_data") {
+                dbg("WGET2 url=" + readCStr(args[0]) + " method=" + readCStr(args[1]) + " param=" + readCStr(args[2]) + " onloadIdx=" + args[5] + " onerrorIdx=" + args[6]);
+                LAST_ONLOAD_IDX = args[5];
+              } else if (key === "___cxa_throw" || key === "___cxa_rethrow" || key === "__cxa_throw") {
+                dbg("C++ THROW ptr=" + args[0] + " (exception di engine — cek REALM ERROR berikutnya)");
+              } else {
+                var idx = args[0];
+                invokeCount++;
+                if (loginPhase && invokeLog.length < 500) invokeLog.push(key.slice(7) + " " + idx + "(" + Array.prototype.slice.call(args, 1, 6).join(",") + ")");
+                if (idx === 564 && args.length >= 2) {
+                  var s1 = readCStr(args[1], 160);
+                  var s2 = readCStr(args[2], 80);
+                  dbg("ENGINE STATUS: " + (s1 || ("?@" + args[1])) + (s2 ? " | " + s2 : ""));
+                }
+              }
+            } catch (e) {}
+            return fn.apply(this, args);
+          };
+        })(k, a[k]);
+      }
+      dbg("wasm imports dibungkus (invoke/wget2/cxa_throw)");
+    } catch (e) {}
+    return imports;
+  }
+  try {
+    if (g.WebAssembly && g.WebAssembly.instantiateStreaming) {
+      var OIS = g.WebAssembly.instantiateStreaming;
+      g.WebAssembly.instantiateStreaming = function (resp, imports) {
+        return OIS(resp, wrapImports(imports));
+      };
+    }
+    if (g.WebAssembly && g.WebAssembly.instantiate) {
+      var OI = g.WebAssembly.instantiate;
+      g.WebAssembly.instantiate = function (x, y) {
+        try {
+          if (x && x.a) return OI(wrapImports(x), y);
+          if (y && y.a) return OI(x, wrapImports(y));
+        } catch (e) {}
+        return OI.apply(this, arguments);
+      };
+    }
+  } catch (e) {}
+
+  // ---- getWasmTableEntry hook: bungkus callback onload server_data ----
+  var gwtPatched = false;
+  function patchGWT() {
+    if (gwtPatched) return true;
+    if (typeof g.getWasmTableEntry !== "function") return false;
+    gwtPatched = true;
+    var orig = g.getWasmTableEntry;
+    g.getWasmTableEntry = function (idx) {
+      var f = orig.call(this, idx);
+      try {
+        if (idx === LAST_ONLOAD_IDX && LAST_ONLOAD_IDX !== -1 && typeof f === "function" && !f.__gsWrapped) {
+          var wrapped = function () {
+            var a = arguments;
+            dbg("ENGINE ONLOAD DIPANGGIL handle=" + a[0] + " userdata=" + a[1] + " len=" + a[3] + " body=" + readCStr(a[2], 130));
+            loginPhase = true;
+            loginPhaseStart = Date.now();
+            try { var r = f.apply(this, a); dbg("ENGINE ONLOAD SELESAI diproses"); return r; }
+            catch (e) { dbg("ENGINE ONLOAD THROW: " + (e && (e.stack || e.message) || e)); throw e; }
+          };
+          try { wrapped.__gsWrapped = 1; } catch (e) {}
+          return wrapped;
+        }
+      } catch (e) {}
+      return f;
+    };
+    dbg("getWasmTableEntry dibungkus");
+    return true;
+  }
+  try {
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (patchGWT() || ++tries > 800) clearInterval(iv);
+    }, 25);
+  } catch (e) {}
+
+  // ---- WebSocket wrap (log koneksi ENet) ----
   if (DBG && typeof g.WebSocket === "function") {
     var OW = g.WebSocket;
     function GSWrapped(url, protocols) {
       var w = protocols === undefined ? new OW(url) : new OW(url, protocols);
       var proto = protocols === undefined ? "" : Array.isArray(protocols) ? protocols.join(",") : String(protocols);
-      dbg("WS NEW " + url + (proto ? " (subprotocol: " + proto + ")" : ""));
+      dbg("WS NEW " + url + (proto ? " (subprotocol: " + proto + ")" : "") + (isWorker() ? " [worker]" : ""));
       var rf = 0, sf = 0;
       try {
         w.addEventListener("open", function () { dbg("WS OPEN " + url + " proto=" + w.protocol); });
         w.addEventListener("error", function () { dbg("WS ERROR " + url); });
-        w.addEventListener("close", function (ev) { dbg("WS CLOSE " + url + " code=" + ev.code); });
+        w.addEventListener("close", function (ev) { dbg("WS CLOSE " + url + " code=" + ev.code + " reason=" + (ev.reason || "")); });
         w.addEventListener("message", function (ev) {
           if (rf < 10) {
             var d = ev.data, n = d && d.byteLength;
             dbg("WS RECV [" + rf++ + "] " + url + " len=" + n + (n > 0 && n <= 64 ? " hex=" + hex(d) : ""));
-          } else if (rf === 10) { rf++; dbg("WS RECV ... (log frame dihentikan setelah 10)"); }
+          } else if (rf === 10) { rf++; dbg("WS RECV ... (log dihentikan setelah 10)"); }
         });
         var os = w.send.bind(w);
         w.send = function (data) {
@@ -243,21 +383,39 @@ export const URL_SHIM = `/* GROWSERVER_URL_SHIM v2: rewrite URL server_data.php 
       return w;
     }
     GSWrapped.prototype = OW.prototype;
-    var ks = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
-    for (var ki = 0; ki < ks.length; ki++) GSWrapped[ks[ki]] = OW[ks[ki]];
+    try {
+      var ks = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
+      for (var ki = 0; ki < ks.length; ki++) GSWrapped[ks[ki]] = OW[ks[ki]];
+    } catch (e) {}
     g.WebSocket = GSWrapped;
-    dbg("WebSocket constructor dibungkus untuk logging");
   }
+
+  // ---- heartbeat: ringkasan berkala selama login phase ----
+  try {
+    setInterval(function () {
+      if (!loginPhase) return;
+      var dt = ((Date.now() - loginPhaseStart) / 1000).toFixed(0);
+      if (invokeLog.length) {
+        var tail = invokeLog.slice(-8).join(" | ");
+        dbg("HEARTBEAT +" + dt + "s invoked=" + invokeCount + " terakhir: " + tail);
+      } else {
+        dbg("HEARTBEAT +" + dt + "s invoked=" + invokeCount + " (tidak ada invoke tercatat)");
+      }
+      if (Number(dt) > 120) loginPhase = false;
+    }, 8000);
+  } catch (e) {}
 })();
 /* /GROWSERVER_URL_SHIM */
+
 `;
 
-/** Pasang URL_SHIM di awal glue code (idempotent; v1 lama diganti otomatis). */
-const V1_SHIM_RE = /\/\* GROWSERVER_URL_SHIM v1:[\s\S]*?\}\)\(\);[\r\n]*/;
+
+/** Pasang URL_SHIM di awal glue code (idempotent; v1/v2 lama diganti otomatis). */
+const OLD_SHIM_RE = /\/\* GROWSERVER_URL_SHIM v[12]:[\s\S]*?\/\* \/GROWSERVER_URL_SHIM \*\/[\r\n]*/;
 export function patchGlueUrlShim(text) {
-  if (text.includes("GROWSERVER_URL_SHIM v2")) return { text, alreadyPatched: true };
-  const upgraded = V1_SHIM_RE.test(text);
-  text = text.replace(V1_SHIM_RE, "");
+  if (text.includes("GROWSERVER_URL_SHIM v3") && !OLD_SHIM_RE.test(text)) return { text, alreadyPatched: true };
+  const upgraded = OLD_SHIM_RE.test(text);
+  text = text.replace(OLD_SHIM_RE, "");
   return { text: URL_SHIM + text, upgraded };
 }
 

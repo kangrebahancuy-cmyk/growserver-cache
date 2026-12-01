@@ -46,14 +46,20 @@ export const SITE_CONFIG = {
   devWebsocketUrl: env.PUBLIC_DEV_WEBSOCKET_URL || "ws://127.0.0.1:17903/",
 } as const;
 
-/** Konten server_data.php yang dibaca web client ReGrowtopia. */
+/** Konten server_data.php yang dibaca web client ReGrowtopia.
+ *
+ *  PENTING (hasil A/B test end-to-end 2026-11-30, sandbox Chromium + client 1.53 asli):
+ *  parser di dalam .wasm client 1.53 hanya menerima field `server` dengan nilai
+ *  "ws.creativeps.eu" (string hardcoded di wasm, dekat "Connection succeeded. Peer Host").
+ *  Nilai lain (127.0.0.1, play.local, dsb.) membuat client stuck "Getting server address..."
+ *  tanpa error. Koneksi ENet TIDAK mengikuti field ini — SOCKFS memakai
+ *  Module.websocket.url override (dari GROWSERVER_CLIENT_CONFIG di halaman /play),
+ *  jadi bridge lokal tetap dituju walau `server` bernilai ws.creativeps.eu.
+ *  `port` boleh apa pun (port WS sebenarnya juga dari override). */
 export function buildServerData(): string {
   return [
-    `server|${SITE_CONFIG.gameHost}`,
+    "server|ws.creativeps.eu",
     `port|${SITE_CONFIG.gamePort}`,
-    `loginurl|${SITE_CONFIG.loginUrl}`,
-    "meta|GrowServer_0",
     "RTENDMARKERBS1001",
-    "",
   ].join("\n");
 }

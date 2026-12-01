@@ -4,21 +4,18 @@
  * bridge-nya menolak redirect, jadi harus membalas 200 langsung.
  * vercel.json mengarahkan rute ini ke fungsi tersebut.
  *
- * Nilai konfigurasi dibaca dari environment variables Vercel — sama persis
- * dengan yang dipakai build Astro (lihat .env.example).
+ * Isi respons harus persis sama dengan buildServerData() di src/config.ts:
+ * parser di dalam .wasm client 1.53 hanya menerima field `server` dengan
+ * nilai "ws.creativeps.eu" (hardcoded di wasm), dan `loginurl`/`meta`
+ * tidak dibaca client ini.
  */
 export default function handler(req, res) {
-  const host = process.env.PUBLIC_GAME_HOST || "127.0.0.1";
   const port = process.env.PUBLIC_GAME_PORT || "17903";
-  const loginUrl = process.env.PUBLIC_LOGIN_URL || "http://127.0.0.1:17901/login";
 
   const body = [
-    `server|${host}`,
+    "server|ws.creativeps.eu",
     `port|${port}`,
-    `loginurl|${loginUrl}`,
-    "meta|GrowServer_0",
     "RTENDMARKERBS1001",
-    "",
   ].join("\n");
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");

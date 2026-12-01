@@ -6,21 +6,19 @@
  * harus membalas 200 langsung untuk semua metode. netlify.toml mengarahkan
  * rute ini ke fungsi tersebut (status 200, force).
  *
- * Nilai konfigurasi dibaca dari environment variables Netlify — sama
- * persis dengan yang dipakai build Astro (lihat .env.example).
+ * Isi respons harus persis sama dengan buildServerData() di src/config.ts:
+ * parser di dalam .wasm client 1.53 hanya menerima field `server` dengan
+ * nilai "ws.creativeps.eu" (hardcoded di wasm), dan `loginurl`/`meta`
+ * tidak dibaca client ini. Koneksi ENet web client diarahkan lewat
+ * Module.websocket.url di halaman /play, bukan lewat field `server`.
  */
 export default async () => {
-  const host = process.env.PUBLIC_GAME_HOST || "127.0.0.1";
   const port = process.env.PUBLIC_GAME_PORT || "17903";
-  const loginUrl = process.env.PUBLIC_LOGIN_URL || "http://127.0.0.1:17901/login";
 
   const body = [
-    `server|${host}`,
+    "server|ws.creativeps.eu",
     `port|${port}`,
-    `loginurl|${loginUrl}`,
-    "meta|GrowServer_0",
     "RTENDMARKERBS1001",
-    "",
   ].join("\n");
 
   return {
